@@ -1146,10 +1146,10 @@
       [/^\[(.+?)\] GPU VRAM đạt ([\d.]+)% \(([\d.]+) \/ ([\d.]+) GiB\)\.$/, (_, a, p, u, tot) => `[${a}] GPU VRAM reached ${p}% (${u} / ${tot} GiB).`],
       [/^Notebook '(.+?)' trên (.+?) đã chạy xong \(idle\)\.$/, (_, nb, a) => `Notebook '${nb}' on ${a} finished running (idle).`],
       [/^Auto-Stop: đã tắt (.+?) \((.+?)\) sau (\d+) phút rảnh\.$/, (_, a, ep, m) => `Auto-Stop: stopped ${a} (${ep}) after ${m} min idle.`],
-      [/^Lỗi Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Auto-Stop error on ${ep}: ${err}`],
+      [/^Lỗi Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Auto-Stop error on ${ep}: ${translateServerMessage(err)}`],
       [/^Đã chạm ngưỡng Budget Cap: ([\d.]+) \/ ([\d.]+) CU\.$/, (_, used, cap) => `Budget Cap reached: ${used} / ${cap} CU.`],
       [/^Budget Auto-Stop: đã tắt (.+?) \((.+?)\) do vượt ([\d.]+) CU\.$/, (_, a, ep, cap) => `Budget Auto-Stop: stopped ${a} (${ep}) after exceeding ${cap} CU.`],
-      [/^Lỗi Budget Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Budget Auto-Stop error on ${ep}: ${err}`],
+      [/^Lỗi Budget Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Budget Auto-Stop error on ${ep}: ${translateServerMessage(err)}`],
       [/^Đã dừng thủ công phiên (.+)\.$/, (_, ep) => `Manually stopped session ${ep}.`],
       [/^Đã bật phiên mới '(.+?)' \((.+?) \/ (.+?)\)\.$/, (_, name, acc, shape) => `Started new session '${name}' (${acc} / ${shape}).`],
       [/^Đã restart (\d+) kernel trên (.+)\.$/, (_, n, ep) => `Restarted ${n} kernel(s) on ${ep}.`],
@@ -1157,17 +1157,84 @@
       [/^Đã tạo thư mục \/(.*)\.$/, (_, dir) => `Created folder /${dir}.`],
       [/^Đã xóa \/(.+?) trên (.+)\.$/, (_, p, ep) => `Deleted /${p} on ${ep}.`],
       [/^Đã gửi (.+?) tới PID (\d+) trên (.+?) \((.+?)\)\.$/, (_, sig, pid, ep, m) => `Sent ${sig} to PID ${pid} on ${ep} (${m === "kernel phụ" ? "ephemeral kernel" : m}).`],
+      [/^Không có phiên Colab nào đang hoạt động\.$/, () => "No active Colab session found."],
+      [/^Có nhiều phiên đang chạy \((.+?)\); hãy chỉ định endpoint\.$/, (_, eps) => `Multiple active sessions (${eps}); please specify endpoint.`],
+      [/^Vượt quá số phiên đồng thời cho phép hoặc tạm hết slot\.$/, () => "Too many concurrent Colab sessions or temporary capacity limit reached."],
+      [/^Máy chủ Colab tạm thời hết slot (.+?) \(503 Service Unavailable\)\.$/, (_, acc) => `Colab servers are temporarily out of ${acc} capacity (503 Service Unavailable).`],
+      [/^Tài khoản không đủ quyền\/quota cho (.+?)\.$/, (_, acc) => `Account lacks permission or quota for ${acc}.`],
+      [/^Không tìm thấy phiên đang chạy: (.+)$/, (_, ep) => `Active session not found: ${ep}`],
+      [/^Không tìm thấy kernel nào đang chạy trên phiên này\.$/, () => "No running kernel found on this session."],
+      [/^Không thể tải trực tiếp thư mục\.$/, () => "Cannot download a directory directly."],
+      [/^File quá lớn \(([\d.]+) MB\)\. Hãy dùng `colab download` để tải file lớn\.$/, (_, mb) => `File is too large (${mb} MB). Use \`colab download\` for large files.`],
+      [/^Không thể tail thư mục\.$/, () => "Cannot tail a directory."],
+      [/^File log quá lớn \(([\d.]+) MB > 4 MB\) để tail qua Contents API\.$/, (_, mb) => `Log file is too large (${mb} MB > 4 MB) to tail via Contents API.`],
+      [/^Tên file không hợp lệ\.$/, () => "Invalid filename."],
+      [/^File vượt quá giới hạn upload (\d+) MB\.$/, (_, mb) => `File exceeds the ${mb} MB upload limit.`],
+      [/^Tên thư mục không hợp lệ\.$/, () => "Invalid folder name."],
+      [/^Không cho phép xóa thư mục gốc hoặc thư mục Google Drive\.$/, () => "Deleting root or Google Drive directories is not allowed."],
+      [/^Không cho phép kill PID hệ thống <= 10\.$/, () => "Cannot kill system PID <= 10."],
+      [/^Không thể kill tiến trình lõi của Colab: ([\s\S]+)$/, (_, cmd) => `Cannot kill core Colab process: ${cmd}`],
     ];
 
-    function translateEventMessage(msg) {
-      const text = String(msg ?? "");
-      if (currentLang !== "en") return text;
-      for (const [re, fmt] of EVENT_EN_RULES) {
+    const SERVER_VI_RULES = [
+      [/^Dashboard started and connected to Colab CLI\.$/, () => "Dashboard đã khởi động và kết nối Colab CLI."],
+      [/^CU burn baseline reset for the current session\.$/, () => "Đã đặt lại mốc theo dõi tiêu hao CU cho phiên hiện tại."],
+      [/^\[(.+?)\] System RAM reached ([\d.]+)% \(([\d.]+) \/ ([\d.]+) GiB\)\.$/, (_, a, p, u, tot) => `[${a}] System RAM đạt ${p}% (${u} / ${tot} GiB).`],
+      [/^\[(.+?)\] GPU VRAM reached ([\d.]+)% \(([\d.]+) \/ ([\d.]+) GiB\)\.$/, (_, a, p, u, tot) => `[${a}] GPU VRAM đạt ${p}% (${u} / ${tot} GiB).`],
+      [/^Notebook '(.+?)' on (.+?) finished running \(idle\)\.$/, (_, nb, a) => `Notebook '${nb}' trên ${a} đã chạy xong (idle).`],
+      [/^Auto-Stop: stopped (.+?) \((.+?)\) after (\d+) min idle\.$/, (_, a, ep, m) => `Auto-Stop: đã tắt ${a} (${ep}) sau ${m} phút rảnh.`],
+      [/^Auto-Stop error on ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Lỗi Auto-Stop ${ep}: ${translateServerMessage(err)}`],
+      [/^Budget Cap reached: ([\d.]+) \/ ([\d.]+) CU\.$/, (_, used, cap) => `Đã chạm ngưỡng Budget Cap: ${used} / ${cap} CU.`],
+      [/^Budget Auto-Stop: stopped (.+?) \((.+?)\) after exceeding ([\d.]+) CU\.$/, (_, a, ep, cap) => `Budget Auto-Stop: đã tắt ${a} (${ep}) do vượt ${cap} CU.`],
+      [/^Budget Auto-Stop error on ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Lỗi Budget Auto-Stop ${ep}: ${translateServerMessage(err)}`],
+      [/^Manually stopped session (.+)\.$/, (_, ep) => `Đã dừng thủ công phiên ${ep}.`],
+      [/^Started new session '(.+?)' \((.+?) \/ (.+?)\)\.$/, (_, name, acc, shape) => `Đã bật phiên mới '${name}' (${acc} / ${shape}).`],
+      [/^Restarted (\d+) kernel\(s\) on (.+)\.$/, (_, n, ep) => `Đã restart ${n} kernel trên ${ep}.`],
+      [/^Uploaded '(.+?)' \(([\d.]+) KB\) to \/(.*)\.$/, (_, f, kb, dir) => `Đã upload '${f}' (${kb} KB) vào /${dir}.`],
+      [/^Created folder \/(.*)\.$/, (_, dir) => `Đã tạo thư mục /${dir}.`],
+      [/^Deleted \/(.+?) on (.+)\.$/, (_, p, ep) => `Đã xóa /${p} trên ${ep}.`],
+      [/^Sent (.+?) to PID (\d+) on (.+?) \((.+?)\)\.$/, (_, sig, pid, ep, m) => `Đã gửi ${sig} tới PID ${pid} trên ${ep} (${m}).`],
+      [/^No active Colab session found\.$/, () => "Không có phiên Colab nào đang hoạt động."],
+      [/^Multiple active sessions \((.+?)\); please specify endpoint\.$/, (_, eps) => `Có nhiều phiên đang chạy (${eps}); hãy chỉ định endpoint.`],
+      [/^Too many concurrent Colab sessions or temporary capacity limit reached\.$/, () => "Vượt quá số phiên đồng thời cho phép hoặc tạm hết slot."],
+      [/^Colab servers are temporarily out of (.+?) capacity \(503 Service Unavailable\)\.$/, (_, acc) => `Máy chủ Colab tạm thời hết slot ${acc} (503 Service Unavailable).`],
+      [/^Account lacks permission or quota for (.+?)\.$/, (_, acc) => `Tài khoản không đủ quyền/quota cho ${acc}.`],
+      [/^Active session not found: (.+)$/, (_, ep) => `Không tìm thấy phiên đang chạy: ${ep}`],
+      [/^No running kernel found on this session\.$/, () => "Không tìm thấy kernel nào đang chạy trên phiên này."],
+      [/^Cannot download a directory directly\.$/, () => "Không thể tải trực tiếp thư mục."],
+      [/^File is too large \(([\d.]+) MB\)\. Use `colab download` for large files\.$/, (_, mb) => `File quá lớn (${mb} MB). Hãy dùng \`colab download\` để tải file lớn.`],
+      [/^Cannot tail a directory\.$/, () => "Không thể tail thư mục."],
+      [/^Log file is too large \(([\d.]+) MB > 4 MB\) to tail via Contents API\.$/, (_, mb) => `File log quá lớn (${mb} MB > 4 MB) để tail qua Contents API.`],
+      [/^Invalid filename\.$/, () => "Tên file không hợp lệ."],
+      [/^File exceeds the (\d+) MB upload limit\.$/, (_, mb) => `File vượt quá giới hạn upload ${mb} MB.`],
+      [/^Invalid folder name\.$/, () => "Tên thư mục không hợp lệ."],
+      [/^Deleting root or Google Drive directories is not allowed\.$/, () => "Không cho phép xóa thư mục gốc hoặc thư mục Google Drive."],
+      [/^Cannot kill system PID <= 10\.$/, () => "Không cho phép kill PID hệ thống <= 10."],
+      [/^Cannot kill core Colab process: ([\s\S]+)$/, (_, cmd) => `Không thể kill tiến trình lõi của Colab: ${cmd}`],
+    ];
+
+    function translateServerMessage(msg) {
+      const text = String(msg ?? "").trim();
+      const rules = currentLang === "en" ? EVENT_EN_RULES : SERVER_VI_RULES;
+      for (const [re, fmt] of rules) {
         const m = text.match(re);
         if (m) return fmt(...m);
       }
       return text;
     }
+
+    function translateErrorMessage(err) {
+      let raw = err instanceof Error ? err.message : String(err ?? "");
+      raw = raw.replace(/^Error:\s*/i, "").trim();
+      const toolPrefix = raw.match(/^(Error executing tool [^:]+:\s*)([\s\S]+)$/i);
+      if (toolPrefix) {
+        const body = translateServerMessage(toolPrefix[2]);
+        return currentLang === "vi" ? body : `${toolPrefix[1]}${body}`;
+      }
+      return translateServerMessage(raw);
+    }
+
+    const translateEventMessage = translateServerMessage;
 
     let pollTimer = null;
     let snapInFlight = false;
@@ -1696,7 +1763,7 @@
 
       // Alerts banner
       const alerts = [];
-      if (data.error) alerts.push(`API: ${data.error}`);
+      if (data.error) alerts.push(`API: ${translateErrorMessage(data.error)}`);
       if (budgetCap > 0 && usage.session_burned >= budgetCap) {
         alerts.push(`${t("budgetExceeded")}: ${usage.session_burned.toFixed(2)} / ${budgetCap} CU`);
       }
@@ -2101,7 +2168,7 @@
         render(res.snapshot || res);
         newSessionModal.classList.remove("open");
       } catch (err) {
-        newSessionError.textContent = String(err) || t("newSessionFail");
+        newSessionError.textContent = translateErrorMessage(err) || t("newSessionFail");
         newSessionError.style.display = "block";
       } finally {
         createNewBtn.disabled = false;
@@ -2154,7 +2221,7 @@
           `;
         }).join("");
       } catch (err) {
-        filesError.textContent = String(err) || t("dirError");
+        filesError.textContent = translateErrorMessage(err) || t("dirError");
         filesError.style.display = "block";
         fileListEl.innerHTML = "";
       }
@@ -2187,7 +2254,7 @@
             content_b64,
           });
         } catch (err) {
-          filesError.textContent = String(err) || t("uploadError", { name: f.name });
+          filesError.textContent = translateErrorMessage(err) || t("uploadError", { name: f.name });
           filesError.style.display = "block";
           break;
         }
@@ -2209,7 +2276,7 @@
       try {
         await transport.downloadFile(filesEndpoint, path);
       } catch (err) {
-        filesError.textContent = String(err);
+        filesError.textContent = translateErrorMessage(err);
         filesError.style.display = "block";
       }
     };
@@ -2222,7 +2289,7 @@
         filePreviewBox.textContent = data.text;
       } catch (err) {
         filePreviewBox.classList.remove("open");
-        filesError.textContent = String(err) || t("previewError");
+        filesError.textContent = translateErrorMessage(err) || t("previewError");
         filesError.style.display = "block";
       }
     };
@@ -2238,7 +2305,7 @@
             await transport.deletePath(filesEndpoint, path);
             loadDirectory(filesCurrentPath);
           } catch (err) {
-            filesError.textContent = String(err) || t("deleteError");
+            filesError.textContent = translateErrorMessage(err) || t("deleteError");
             filesError.style.display = "block";
           }
         },
@@ -2267,7 +2334,7 @@
             await transport.makeDir({ endpoint: filesEndpoint, dir_path: filesCurrentPath, folder_name: clean });
             loadDirectory(filesCurrentPath);
           } catch (err) {
-            filesError.textContent = String(err) || t("mkdirError");
+            filesError.textContent = translateErrorMessage(err) || t("mkdirError");
             filesError.style.display = "block";
           }
         },
@@ -2301,7 +2368,7 @@
       } catch (err) {
         const latest = pinnedLogs[endpoint];
         if (latest && latest.path === reqPath) {
-          tailCache[endpoint] = { ...(tailCache[endpoint] || {}), error: String(err) || t("pinReadError") };
+          tailCache[endpoint] = { ...(tailCache[endpoint] || {}), error: translateErrorMessage(err) || t("pinReadError") };
         }
       } finally {
         tailInFlight[endpoint] = Math.max(0, (tailInFlight[endpoint] || 1) - 1);
@@ -2382,7 +2449,7 @@
           </tr>
         `).join("");
       } catch (err) {
-        procError.textContent = String(err) || t("procError");
+        procError.textContent = translateErrorMessage(err) || t("procError");
         procError.style.display = "block";
         procTableBody.innerHTML = "";
       }
@@ -2408,7 +2475,7 @@
             setTimeout(loadProcesses, 800);
             fetchSnapshot(false);
           } catch (err) {
-            procError.textContent = String(err) || t("killError");
+            procError.textContent = translateErrorMessage(err) || t("killError");
             procError.style.display = "block";
           }
         },

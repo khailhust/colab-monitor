@@ -332,7 +332,7 @@ class ColabTelemetryCollector:
         self._save_usage_history()
 
     def start(self, block_initial: bool = True) -> None:
-        self._record_event("info", "Dashboard đã khởi động và kết nối Colab CLI.")
+        self._record_event("info", "Dashboard started and connected to Colab CLI.")
         if block_initial:
             self.refresh_once()
         self._thread.start()
@@ -373,7 +373,7 @@ class ColabTelemetryCollector:
             else:
                 self.cu_baseline = None
             self._budget_triggered = False
-            self._record_event("info", "Đã đặt lại mốc theo dõi tiêu hao CU cho phiên hiện tại.")
+            self._record_event("info", "CU burn baseline reset for the current session.")
         return self.refresh_once()
 
     def _proxy_request(
@@ -534,13 +534,13 @@ class ColabTelemetryCollector:
                     self._record_event_with_cooldown(
                         f"ram_{ep}",
                         "warn",
-                        f"[{base['accelerator']}] System RAM đạt {base['resources']['ram']['pct']}% ({base['resources']['ram']['used_gib']} / {base['resources']['ram']['total_gib']} GiB).",
+                        f"[{base['accelerator']}] System RAM reached {base['resources']['ram']['pct']}% ({base['resources']['ram']['used_gib']} / {base['resources']['ram']['total_gib']} GiB).",
                     )
                 if primary_gpu and primary_gpu["pct"] >= 95.0:
                     self._record_event_with_cooldown(
                         f"vram_{ep}",
                         "warn",
-                        f"[{base['accelerator']}] GPU VRAM đạt {primary_gpu['pct']}% ({primary_gpu['used_gib']} / {primary_gpu['total_gib']} GiB).",
+                        f"[{base['accelerator']}] GPU VRAM reached {primary_gpu['pct']}% ({primary_gpu['used_gib']} / {primary_gpu['total_gib']} GiB).",
                     )
             except Exception as exc:
                 base["stale"] = True
@@ -569,7 +569,7 @@ class ColabTelemetryCollector:
                     nb_key = f"{ep}:{nb.get('id') or nb.get('name')}"
                     prev_st = self._prev_nb_states.get(nb_key)
                     if prev_st == "busy" and nb["state"] == "idle":
-                        self._record_event("done", f"Notebook '{nb['name']}' trên {base['accelerator']} đã chạy xong (idle).")
+                        self._record_event("done", f"Notebook '{nb['name']}' on {base['accelerator']} finished running (idle).")
                     self._prev_nb_states[nb_key] = nb["state"]
             except Exception as exc:
                 base["warnings"].append(f"sessions: {exc}")
@@ -617,16 +617,16 @@ class ColabTelemetryCollector:
                         stopped_eps.append(ep)
                         self._record_event(
                             "autostop",
-                            f"Auto-Stop: đã tắt {s['accelerator']} ({ep}) sau {idle_limit_min} phút rảnh.",
+                            f"Auto-Stop: stopped {s['accelerator']} ({ep}) after {idle_limit_min} min idle.",
                         )
                     except Exception as exc:
-                        self._record_event("error", f"Lỗi Auto-Stop {ep}: {exc}")
+                        self._record_event("error", f"Auto-Stop error on {ep}: {exc}")
 
         if budget_cap > 0 and usage_payload["session_burned"] >= budget_cap and not self._budget_triggered:
             self._budget_triggered = True
             self._record_event(
                 "budget",
-                f"Đã chạm ngưỡng Budget Cap: {usage_payload['session_burned']:.2f} / {budget_cap:.2f} CU.",
+                f"Budget Cap reached: {usage_payload['session_burned']:.2f} / {budget_cap:.2f} CU.",
             )
             if budget_auto_stop:
                 for s in sessions_out:
@@ -638,10 +638,10 @@ class ColabTelemetryCollector:
                         stopped_eps.append(ep)
                         self._record_event(
                             "autostop",
-                            f"Budget Auto-Stop: đã tắt {s['accelerator']} ({ep}) do vượt {budget_cap:.2f} CU.",
+                            f"Budget Auto-Stop: stopped {s['accelerator']} ({ep}) after exceeding {budget_cap:.2f} CU.",
                         )
                     except Exception as exc:
-                        self._record_event("error", f"Lỗi Budget Auto-Stop {ep}: {exc}")
+                        self._record_event("error", f"Budget Auto-Stop error on {ep}: {exc}")
 
         return stopped_eps
 
@@ -785,13 +785,13 @@ class ColabTelemetryCollector:
         if len(sessions) == 1:
             return str(sessions[0]["endpoint"])
         if not sessions:
-            raise FileNotFoundError("Không có phiên Colab nào đang hoạt động.")
+            raise FileNotFoundError("No active Colab session found.")
         eps = ", ".join(str(s["endpoint"]) for s in sessions)
-        raise ValueError(f"Có nhiều phiên đang chạy ({eps}); hãy chỉ định endpoint.")
+        raise ValueError(f"Multiple active sessions ({eps}); please specify endpoint.")
 
     def stop_endpoint(self, endpoint: str) -> dict[str, Any]:
         self._unassign_endpoint(endpoint)
-        self._record_event("stop", f"Đã dừng thủ công phiên {endpoint}.")
+        self._record_event("stop", f"Manually stopped session {endpoint}.")
         return self.refresh_once(force_assignments=True)
 
     def create_session(
@@ -816,13 +816,13 @@ class ColabTelemetryCollector:
                     uuid.uuid4(), variant=variant, accelerator=accelerator, shape=shape
                 )
         except TooManyAssignmentsError as exc:
-            raise RuntimeError("Vượt quá số phiên đồng thời cho phép hoặc tạm hết slot.") from exc
+            raise RuntimeError("Too many concurrent Colab sessions or temporary capacity limit reached.") from exc
         except ColabRequestError as exc:
             code = get_status_code(exc)
             if code == 503:
-                raise RuntimeError(f"Máy chủ Colab tạm thời hết slot {accelerator.value} (503 Service Unavailable).") from exc
+                raise RuntimeError(f"Colab servers are temporarily out of {accelerator.value} capacity (503 Service Unavailable).") from exc
             if code == 400 and accelerator != Accelerator.NONE:
-                raise RuntimeError(f"Tài khoản không đủ quyền/quota cho {accelerator.value}.") from exc
+                raise RuntimeError(f"Account lacks permission or quota for {accelerator.value}.") from exc
             raise RuntimeError(str(exc)) from exc
         finally:
             if old_timeout is None:
@@ -857,7 +857,7 @@ class ColabTelemetryCollector:
                     "machine_shape": s.machine_shape,
                 },
             )
-        self._record_event("start", f"Đã bật phiên mới '{name}' ({accelerator.value} / {s.machine_shape}).")
+        self._record_event("start", f"Started new session '{name}' ({accelerator.value} / {s.machine_shape}).")
         return self.refresh_once(force_assignments=True)
 
     def _get_assignment(self, endpoint: str) -> Any:
@@ -869,7 +869,7 @@ class ColabTelemetryCollector:
         self._assignments_cache = {x.endpoint: x for x in assignments}
         a = self._assignments_cache.get(endpoint)
         if a is None:
-            raise FileNotFoundError(f"Không tìm thấy phiên đang chạy: {endpoint}")
+            raise FileNotFoundError(f"Active session not found: {endpoint}")
         return a
 
     def restart_kernels(self, endpoint: str, kernel_id: str | None = None) -> dict[str, Any]:
@@ -888,12 +888,12 @@ class ColabTelemetryCollector:
                     target_ids.append(kid)
 
         if not target_ids:
-            raise RuntimeError("Không tìm thấy kernel nào đang chạy trên phiên này.")
+            raise RuntimeError("No running kernel found on this session.")
 
         for kid in target_ids:
             self._proxy_request(url, tok, f"/api/kernels/{kid}/restart", method="POST", timeout=15.0)
 
-        self._record_event("restart", f"Đã restart {len(target_ids)} kernel trên {endpoint}.")
+        self._record_event("restart", f"Restarted {len(target_ids)} kernel(s) on {endpoint}.")
         return self.refresh_once()
 
     def list_files(self, endpoint: str, path: str = "content") -> dict[str, Any]:
@@ -940,11 +940,11 @@ class ColabTelemetryCollector:
             timeout=15.0,
         )
         if meta.get("type") == "directory":
-            raise IsADirectoryError("Không thể tải trực tiếp thư mục.")
+            raise IsADirectoryError("Cannot download a directory directly.")
         size = meta.get("size") or 0
         if size > max_bytes:
             raise ValueError(
-                f"File quá lớn ({size / (1024 * 1024):.1f} MB). Hãy dùng `colab download` để tải file lớn."
+                f"File is too large ({size / (1024 * 1024):.1f} MB). Use `colab download` for large files."
             )
 
         data = self._fetch_proxy_json(
@@ -973,11 +973,11 @@ class ColabTelemetryCollector:
             timeout=12.0,
         )
         if meta.get("type") == "directory":
-            raise IsADirectoryError("Không thể tail thư mục.")
+            raise IsADirectoryError("Cannot tail a directory.")
         size = int(meta.get("size") or 0)
         if size > MAX_TAIL_BYTES:
             raise ValueError(
-                f"File log quá lớn ({size / (1024 * 1024):.1f} MB > 4 MB) để tail qua Contents API."
+                f"Log file is too large ({size / (1024 * 1024):.1f} MB > 4 MB) to tail via Contents API."
             )
         data = self._fetch_proxy_json(
             a.runtime_proxy_info.url,
@@ -1004,10 +1004,10 @@ class ColabTelemetryCollector:
         a = self._get_assignment(endpoint)
         safe_name = os.path.basename((filename or "").strip())
         if not safe_name or safe_name in (".", ".."):
-            raise ValueError("Tên file không hợp lệ.")
+            raise ValueError("Invalid filename.")
         raw_check = base64.b64decode(content_b64, validate=True)
         if len(raw_check) > MAX_UPLOAD_BYTES:
-            raise ValueError(f"File vượt quá giới hạn upload {MAX_UPLOAD_BYTES // (1024 * 1024)} MB.")
+            raise ValueError(f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB upload limit.")
 
         clean_dir = (dir_path or "content").strip("/")
         remote_path = f"{clean_dir}/{safe_name}" if clean_dir else safe_name
@@ -1032,14 +1032,14 @@ class ColabTelemetryCollector:
             timeout=60.0,
         )
         resp.raise_for_status()
-        self._record_event("file", f"Đã upload '{safe_name}' ({len(raw_check) / 1024:.1f} KB) vào /{clean_dir}.")
+        self._record_event("file", f"Uploaded '{safe_name}' ({len(raw_check) / 1024:.1f} KB) to /{clean_dir}.")
         return resp.json()
 
     def make_dir(self, endpoint: str, dir_path: str, folder_name: str) -> dict[str, Any]:
         a = self._get_assignment(endpoint)
         safe_name = os.path.basename((folder_name or "").strip())
         if not safe_name or safe_name in (".", ".."):
-            raise ValueError("Tên thư mục không hợp lệ.")
+            raise ValueError("Invalid folder name.")
         clean_dir = (dir_path or "content").strip("/")
         remote_path = f"{clean_dir}/{safe_name}" if clean_dir else safe_name
         quoted = quote(remote_path, safe="/")
@@ -1055,14 +1055,14 @@ class ColabTelemetryCollector:
             timeout=15.0,
         )
         resp.raise_for_status()
-        self._record_event("file", f"Đã tạo thư mục /{remote_path}.")
+        self._record_event("file", f"Created folder /{remote_path}.")
         return resp.json()
 
     def delete_path(self, endpoint: str, path: str) -> None:
         a = self._get_assignment(endpoint)
         clean_path = (path or "").strip("/")
         if clean_path in ("", "content", "content/drive", "content/drive/MyDrive"):
-            raise ValueError("Không cho phép xóa thư mục gốc hoặc thư mục Google Drive.")
+            raise ValueError("Deleting root or Google Drive directories is not allowed.")
         quoted = quote(clean_path, safe="/")
         self._proxy_request(
             a.runtime_proxy_info.url,
@@ -1071,7 +1071,7 @@ class ColabTelemetryCollector:
             method="DELETE",
             timeout=20.0,
         )
-        self._record_event("file", f"Đã xóa /{clean_path} trên {endpoint}.")
+        self._record_event("file", f"Deleted /{clean_path} on {endpoint}.")
 
     def _find_ssh_keys(self) -> tuple[Path, str] | None:
         ssh_dir = Path.home() / ".ssh"
@@ -1234,20 +1234,20 @@ class ColabTelemetryCollector:
 
     def kill_process(self, endpoint: str, pid: int, force: bool = False) -> dict[str, Any]:
         if pid <= 10:
-            raise ValueError("Không cho phép kill PID hệ thống <= 10.")
+            raise ValueError("Cannot kill system PID <= 10.")
         py_code = (
             f"import json, os, signal\n"
             f"pid = {int(pid)}\n"
             f"cmdline = open(f'/proc/{{pid}}/cmdline', 'rb').read().replace(b'\\x00', b' ').decode('utf-8', 'replace')\n"
             f"markers = {list(PROTECTED_PROCESS_MARKERS)!r}\n"
             f"if any(m in cmdline for m in markers):\n"
-            f"    raise RuntimeError('Không thể kill tiến trình lõi của Colab: ' + cmdline[:100])\n"
+            f"    raise RuntimeError('Cannot kill core Colab process: ' + cmdline[:100])\n"
             f"sig = signal.SIGKILL if {bool(force)!r} else signal.SIGTERM\n"
             f"os.kill(pid, sig)\n"
             f"print(json.dumps({{'killed': pid, 'signal': sig.name, 'cmd': cmdline[:120]}}))\n"
         )
         method, res = self._run_remote_python_json(endpoint, py_code)
-        self._record_event("kill", f"Đã gửi {res['signal']} tới PID {pid} trên {endpoint} ({method}).")
+        self._record_event("kill", f"Sent {res['signal']} to PID {pid} on {endpoint} ({method}).")
         return res
 
     def format_summary_text(self) -> str:
