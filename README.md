@@ -6,6 +6,18 @@ Real-time telemetry dashboard, resource guardrail watchdog, remote VM file/proce
 
 ---
 
+## Screenshots
+
+| Dark Mode (2×2 Live Telemetry & Guardrails) | Light Mode (EN / VN & Theme Switcher) |
+| :---: | :---: |
+| ![Dark Mode Dashboard](docs/images/dashboard-dark.png) | ![Light Mode Dashboard](docs/images/dashboard-light.png) |
+
+| Running VM Processes (SSH & Ephemeral Kernel) | Remote VM File Explorer (Upload, Tail & Download) |
+| :---: | :---: |
+| ![VM Process Monitor](docs/images/process-monitor.png) | ![VM File Explorer](docs/images/file-explorer.png) |
+
+---
+
 ## Features
 
 - **Live 2×2 Resource Charts:** System RAM, GPU VRAM, **GPU Compute Util %** (with runtime proxy ping latency in ms), and Disk — rendered with **Monotone Cubic Spline**, configurable zero-phase **EMA smoothing**, **Y-axis auto-zoom**, `2 min → 1 hr / All` time windows, and synchronized hover crosshair tooltips.
@@ -79,6 +91,8 @@ colab-monitor/
 ├── mcp_server.py         # Antigravity MCP server & MCP App UI backend
 ├── static/
 │   └── index.html        # Self-contained dashboard UI (Light/Dark, EN/VN, Web & MCP adapter)
+├── docs/
+│   └── images/           # Showcase screenshots
 ├── plugin-src/           # Antigravity plugin manifest, MCP config, skill, logo & bridge source
 │   ├── mcp-bridge.js
 │   ├── plugin.json
