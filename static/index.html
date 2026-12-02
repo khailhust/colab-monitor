@@ -1,0 +1,2452 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Colab Resource Monitor</title>
+  <script>
+    (function () {
+      let savedTheme = null;
+      let savedLang = null;
+      try {
+        savedTheme = localStorage.getItem("colab_theme");
+        savedLang = localStorage.getItem("colab_lang");
+      } catch (_) {}
+      const theme = savedTheme === "light" || savedTheme === "dark"
+        ? savedTheme
+        : (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.lang = savedLang === "en" ? "en" : "vi";
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --body-bg: radial-gradient(circle at top right, #131c2e 0%, #0b0f17 55%);
+      --bg: #0b0f17;
+      --surface: #111827;
+      --surface-2: #161f30;
+      --surface-3: #1c283d;
+      --border: #243044;
+      --border-hover: #3b4f6e;
+      --row-border: #1a2335;
+      --table-border: #1c2638;
+      --event-border: #1e2a3d;
+      --text: #e5edf7;
+      --muted: #8b9bb4;
+      --accent-link: #93c5fd;
+      --amber: #f59e0b;
+      --rose: #f472b6;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+      --danger: #ef4444;
+      --btn-primary-bg: rgba(56, 189, 248, 0.14);
+      --btn-primary-bd: rgba(56, 189, 248, 0.45);
+      --btn-primary-fg: #7dd3fc;
+      --btn-success-bg: rgba(52, 211, 153, 0.14);
+      --btn-success-bd: rgba(52, 211, 153, 0.45);
+      --btn-success-fg: #6ee7b7;
+      --btn-warn-bg: rgba(245, 158, 11, 0.14);
+      --btn-warn-bd: rgba(245, 158, 11, 0.45);
+      --btn-warn-fg: #fcd34d;
+      --btn-danger-bg: rgba(239, 68, 68, 0.14);
+      --btn-danger-bd: rgba(239, 68, 68, 0.45);
+      --btn-danger-fg: #fca5a5;
+      --btn-danger-hover: rgba(239, 68, 68, 0.25);
+      --alert-bg: rgba(239, 68, 68, 0.12);
+      --alert-fg: #fecaca;
+      --error-fg: #fca5a5;
+      --badge-gpu-fg: #fda4af;
+      --badge-gpu-bd: rgba(244, 114, 182, 0.4);
+      --badge-gpu-bg: rgba(244, 114, 182, 0.1);
+      --badge-shape-fg: #7dd3fc;
+      --badge-shape-bd: rgba(56, 189, 248, 0.35);
+      --badge-shape-bg: rgba(56, 189, 248, 0.08);
+      --badge-idle-fg: #fcd34d;
+      --badge-idle-bd: rgba(245, 158, 11, 0.38);
+      --badge-idle-bg: rgba(245, 158, 11, 0.09);
+      --badge-busy-fg: #6ee7b7;
+      --badge-busy-bd: rgba(52, 211, 153, 0.4);
+      --badge-busy-bg: rgba(52, 211, 153, 0.1);
+      --badge-warn-fg: #fde68a;
+      --badge-warn-bd: rgba(251, 191, 36, 0.4);
+      --badge-warn-bg: rgba(251, 191, 36, 0.1);
+      --badge-ping-fg: #94a3b8;
+      --spark-bg: #0d131f;
+      --spark-border: #1f2a3c;
+      --spark-grid-h: #1c273a;
+      --spark-grid-v: #182233;
+      --spark-y-fg: rgba(203, 213, 225, 0.88);
+      --spark-y-bg: rgba(11, 15, 23, 0.82);
+      --spark-y-bd: rgba(36, 48, 68, 0.75);
+      --spark-crosshair: rgba(229, 237, 247, 0.45);
+      --spark-dot-bd: #0d131f;
+      --spark-tip-bg: rgba(11, 15, 23, 0.94);
+      --progress-bg: #1e293b;
+      --drawer-bg: #0c121e;
+      --code-bg: #090d16;
+      --code-fg: #cbd5e1;
+      --upload-bg: #0f1624;
+      --backdrop-bg: rgba(5, 8, 15, 0.76);
+      --card-shadow: none;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --body-bg: radial-gradient(circle at top right, #dbeafe 0%, #f1f5f9 55%);
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #e2e8f0;
+      --border: #cbd5e1;
+      --border-hover: #94a3b8;
+      --row-border: #e2e8f0;
+      --table-border: #e2e8f0;
+      --event-border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent-link: #2563eb;
+      --amber: #d97706;
+      --rose: #db2777;
+      --emerald: #059669;
+      --cyan: #0284c7;
+      --danger: #dc2626;
+      --btn-primary-bg: rgba(2, 132, 199, 0.10);
+      --btn-primary-bd: rgba(2, 132, 199, 0.38);
+      --btn-primary-fg: #0369a1;
+      --btn-success-bg: rgba(5, 150, 105, 0.10);
+      --btn-success-bd: rgba(5, 150, 105, 0.38);
+      --btn-success-fg: #047857;
+      --btn-warn-bg: rgba(217, 119, 6, 0.10);
+      --btn-warn-bd: rgba(217, 119, 6, 0.38);
+      --btn-warn-fg: #b45309;
+      --btn-danger-bg: rgba(220, 38, 38, 0.09);
+      --btn-danger-bd: rgba(220, 38, 38, 0.35);
+      --btn-danger-fg: #b91c1c;
+      --btn-danger-hover: rgba(220, 38, 38, 0.18);
+      --alert-bg: rgba(220, 38, 38, 0.09);
+      --alert-fg: #991b1b;
+      --error-fg: #dc2626;
+      --badge-gpu-fg: #be185d;
+      --badge-gpu-bd: rgba(219, 39, 119, 0.32);
+      --badge-gpu-bg: rgba(219, 39, 119, 0.09);
+      --badge-shape-fg: #0369a1;
+      --badge-shape-bd: rgba(2, 132, 199, 0.30);
+      --badge-shape-bg: rgba(2, 132, 199, 0.08);
+      --badge-idle-fg: #b45309;
+      --badge-idle-bd: rgba(217, 119, 6, 0.35);
+      --badge-idle-bg: rgba(217, 119, 6, 0.10);
+      --badge-busy-fg: #047857;
+      --badge-busy-bd: rgba(5, 150, 105, 0.35);
+      --badge-busy-bg: rgba(5, 150, 105, 0.10);
+      --badge-warn-fg: #92400e;
+      --badge-warn-bd: rgba(217, 119, 6, 0.42);
+      --badge-warn-bg: rgba(254, 243, 199, 0.85);
+      --badge-ping-fg: #475569;
+      --spark-bg: #f8fafc;
+      --spark-border: #cbd5e1;
+      --spark-grid-h: #e2e8f0;
+      --spark-grid-v: #e2e8f0;
+      --spark-y-fg: #334155;
+      --spark-y-bg: rgba(255, 255, 255, 0.90);
+      --spark-y-bd: #cbd5e1;
+      --spark-crosshair: rgba(15, 23, 42, 0.38);
+      --spark-dot-bd: #ffffff;
+      --spark-tip-bg: rgba(255, 255, 255, 0.96);
+      --progress-bg: #e2e8f0;
+      --drawer-bg: #f8fafc;
+      --code-bg: #f1f5f9;
+      --code-fg: #1e293b;
+      --upload-bg: #f8fafc;
+      --backdrop-bg: rgba(15, 23, 42, 0.45);
+      --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--body-bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      padding: 18px 22px 36px;
+      line-height: 1.45;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    @media (max-width: 600px) {
+      body { padding: 10px 10px 24px; }
+      .topbar, .session-card, .panel { padding: 12px; }
+    }
+
+    .container { max-width: 1260px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 18px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--card-shadow);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #fb7185);
+      display: grid; place-items: center;
+      font-weight: 800; color: #0b0f17; font-size: 16px;
+    }
+    .brand h1 { font-size: 17px; font-weight: 700; }
+    .brand-sub { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; margin-top: 2px; }
+
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+    .status-dot.paused { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .status-dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, input[type="text"], button, .btn-link {
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 11px; font-size: 12.5px; font-family: inherit;
+      cursor: pointer; text-decoration: none;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    input[type="text"] { cursor: text; }
+    select:hover, button:hover, .btn-link:hover { border-color: var(--border-hover); background: var(--surface-3); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    button.primary { background: var(--btn-primary-bg); border-color: var(--btn-primary-bd); color: var(--btn-primary-fg); }
+    button.success { background: var(--btn-success-bg); border-color: var(--btn-success-bd); color: var(--btn-success-fg); }
+    button.warn { background: var(--btn-warn-bg); border-color: var(--btn-warn-bd); color: var(--btn-warn-fg); }
+    button.danger { background: var(--btn-danger-bg); border-color: var(--btn-danger-bd); color: var(--btn-danger-fg); }
+    button.danger:hover { background: var(--btn-danger-hover); }
+    button.active-toggle { background: var(--btn-success-bg); border-color: var(--btn-success-bd); color: var(--btn-success-fg); }
+
+    /* Watchdog Bar */
+    .guard-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 10px 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      margin-bottom: 14px; font-size: 12.5px;
+      box-shadow: var(--card-shadow);
+    }
+    .guard-group { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .guard-label { color: var(--muted); font-weight: 500; }
+    .checkbox-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; user-select: none; }
+    .checkbox-label input { accent-color: var(--cyan); cursor: pointer; }
+
+    /* Alerts Banner */
+    .alert-banner {
+      display: none; padding: 10px 15px; border-radius: 10px; margin-bottom: 14px; font-size: 13px;
+      border: 1px solid var(--btn-danger-bd); background: var(--alert-bg); color: var(--alert-fg);
+    }
+    .alert-banner.visible { display: block; }
+
+    /* Summary KPIs */
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    @media (max-width: 900px) { .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .summary-grid { grid-template-columns: 1fr; } }
+
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; box-shadow: var(--card-shadow); }
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-family: var(--mono); font-size: 23px; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Session Card */
+    .session-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; margin-bottom: 16px;
+      box-shadow: var(--card-shadow);
+    }
+    .session-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .session-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .session-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    .badge { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); }
+    .badge.gpu { color: var(--badge-gpu-fg); border-color: var(--badge-gpu-bd); background: var(--badge-gpu-bg); }
+    .badge.shape { color: var(--badge-shape-fg); border-color: var(--badge-shape-bd); background: var(--badge-shape-bg); }
+    .badge.idle-timer { color: var(--badge-idle-fg); border-color: var(--badge-idle-bd); background: var(--badge-idle-bg); font-family: var(--mono); }
+    .badge.busy-now { color: var(--badge-busy-fg); border-color: var(--badge-busy-bd); background: var(--badge-busy-bg); }
+    .badge.warn { color: var(--badge-warn-fg); border-color: var(--badge-warn-bd); background: var(--badge-warn-bg); cursor: help; }
+    .badge.ping { color: var(--badge-ping-fg); font-family: var(--mono); }
+    .endpoint-id { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+
+    .notebook-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; width: 100%; }
+    .nb-chip {
+      font-size: 12px; padding: 4px 10px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nb-state { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; }
+    .nb-state.busy { background: var(--btn-warn-bg); color: var(--btn-warn-fg); }
+    .nb-state.idle { background: var(--btn-success-bg); color: var(--btn-success-fg); }
+
+    /* Resource Metric Charts (2x2 grid) */
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    @media (max-width: 820px) { .metrics-grid { grid-template-columns: 1fr; } }
+
+    /* Pinned Live Tail Log Drawer */
+    .log-drawer {
+      margin-top: 14px; background: var(--drawer-bg); border: 1px solid var(--border);
+      border-radius: 11px; overflow: hidden;
+    }
+    .log-drawer-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 9px 13px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .log-drawer-body {
+      margin: 0; padding: 10px 13px; font-family: var(--mono); font-size: 11.5px;
+      line-height: 1.5; max-height: 220px; overflow: auto; white-space: pre-wrap;
+      color: var(--code-fg); background: var(--code-bg);
+    }
+
+    .upload-zone {
+      border: 1px dashed var(--border-hover); border-radius: 9px; padding: 9px 12px;
+      margin-top: 8px; background: var(--upload-bg);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; color: var(--muted);
+    }
+    .upload-zone.dragover { border-color: var(--cyan); background: var(--btn-primary-bg); color: var(--text); }
+
+    .metric-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 13px 14px 11px; }
+    .metric-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+    .metric-name { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .metric-pct { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .metric-val { font-family: var(--mono); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+    .metric-extra { font-size: 12px; color: var(--muted); margin-bottom: 8px; min-height: 17px; }
+
+    .spark-wrap {
+      position: relative; height: 108px; background: var(--spark-bg);
+      border: 1px solid var(--spark-border); border-radius: 8px; overflow: hidden; cursor: crosshair;
+    }
+    .spark-svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .spark-y-labels {
+      position: absolute; top: 4px; left: 5px; bottom: 4px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      align-items: flex-start;
+      font-family: var(--mono); font-size: 10px; color: var(--spark-y-fg);
+      pointer-events: none; z-index: 2;
+    }
+    .spark-y-labels span {
+      background: var(--spark-y-bg);
+      border: 1px solid var(--spark-y-bd);
+      padding: 0 4px;
+      border-radius: 4px;
+      line-height: 1.35;
+    }
+    .spark-time-axis {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 5px; font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+    }
+    .spark-crosshair {
+      position: absolute; top: 0; bottom: 0; width: 1px;
+      background: var(--spark-crosshair); pointer-events: none; display: none;
+    }
+    .spark-dot {
+      position: absolute; width: 8px; height: 8px; border-radius: 50%;
+      transform: translate(-50%, -50%); border: 2px solid var(--spark-dot-bd);
+      pointer-events: none; display: none;
+    }
+    .spark-tooltip {
+      position: absolute; top: 4px; left: 6px;
+      background: var(--spark-tip-bg); border: 1px solid var(--border);
+      border-radius: 5px; padding: 3px 7px; font-family: var(--mono); font-size: 11px;
+      color: var(--text); pointer-events: none; display: none; white-space: nowrap;
+      z-index: 4;
+    }
+
+    .progress-bar { height: 4px; width: 100%; background: var(--progress-bg); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; transition: width 0.3s ease; }
+
+    /* Bottom Panels */
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+    @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 15px 17px; box-shadow: var(--card-shadow);
+    }
+    .panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .panel-sub { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--table-border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; }
+    td.mono { font-family: var(--mono); }
+
+    .event-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .event-row {
+      font-size: 12.5px; padding: 6px 9px; border-radius: 7px;
+      background: var(--surface-2); border: 1px solid var(--event-border);
+      display: flex; gap: 8px; align-items: baseline;
+    }
+    .event-time { font-family: var(--mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+    .empty-box {
+      background: var(--surface); border: 1px dashed var(--border); border-radius: 14px;
+      padding: 32px 24px; text-align: center; color: var(--muted); box-shadow: var(--card-shadow);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: var(--backdrop-bg);
+      display: none; place-items: center; z-index: 60; padding: 16px;
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      max-width: 460px; width: 100%; padding: 20px;
+      max-height: 88vh; display: flex; flex-direction: column;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal.wide { max-width: 780px; }
+    .modal h3 { font-size: 16px; margin-bottom: 8px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+
+    .form-row { margin-bottom: 12px; display: flex; flex-direction: column; gap: 5px; }
+    .form-row label { font-size: 12.5px; color: var(--muted); }
+    .form-row input, .form-row select { width: 100%; padding: 8px 10px; }
+
+    .file-list {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--spark-bg);
+      max-height: 360px; overflow-y: auto; margin-top: 8px;
+    }
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; border-bottom: 1px solid var(--row-border); font-size: 13px;
+    }
+    .file-row:last-child { border-bottom: none; }
+    .file-name { display: flex; align-items: center; gap: 8px; cursor: pointer; word-break: break-all; }
+    .file-name.dir { color: var(--cyan); font-weight: 600; }
+    .file-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .file-size { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+
+    pre.preview-box {
+      margin-top: 10px; padding: 10px; border-radius: 8px; background: var(--code-bg);
+      border: 1px solid var(--border); font-family: var(--mono); font-size: 11.5px;
+      max-height: 220px; overflow: auto; white-space: pre-wrap; color: var(--code-fg);
+      display: none;
+    }
+    pre.preview-box.open { display: block; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">C</div>
+        <div>
+          <h1 data-i18n="appTitle">Google Colab Resource Monitor</h1>
+          <div class="brand-sub">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="statusText">Đang kết nối...</span>
+            <span id="lastUpdated"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="themeBtn" type="button" title="Chuyển giao diện Sáng / Tối">🌙 Tối</button>
+        <button id="langBtn" type="button" title="Đổi ngôn ngữ (EN / VN)">🌐 VN</button>
+        <button id="notifyBtn">🔔 Cảnh báo: Tắt</button>
+        <button id="newSessionBtn" class="success" data-i18n="btnNewSession">+ Tạo phiên mới</button>
+        <select id="intervalSelect" title="Chu kỳ làm mới" data-i18n-title="titleInterval">
+          <option value="1" data-i18n="sec1">1 giây</option>
+          <option value="2" data-i18n="sec2">2 giây</option>
+          <option value="3" selected data-i18n="sec3">3 giây</option>
+          <option value="5" data-i18n="sec5">5 giây</option>
+          <option value="10" data-i18n="sec10">10 giây</option>
+        </select>
+        <button id="pauseBtn">Tạm dừng</button>
+        <button id="refreshBtn" class="primary" data-i18n="btnRefresh">Làm mới ngay</button>
+      </div>
+    </header>
+
+    <section class="guard-bar">
+      <div class="guard-group">
+        <span class="guard-label" data-i18n="lblAutoStopIdle">🛡️ Auto-Stop Idle:</span>
+        <select id="idleTimeoutSelect">
+          <option value="0" data-i18n="optOff">Tắt</option>
+          <option value="15" data-i18n="min15">15 phút</option>
+          <option value="30" data-i18n="min30">30 phút</option>
+          <option value="60" data-i18n="min60">60 phút</option>
+        </select>
+
+        <span class="guard-label" style="margin-left:6px;" data-i18n="lblBudgetCap">💰 Budget Cap:</span>
+        <select id="budgetSelect">
+          <option value="0" data-i18n="optUnlimited">Không giới hạn</option>
+          <option value="2">2 CU</option>
+          <option value="5">5 CU</option>
+          <option value="10">10 CU</option>
+          <option value="20">20 CU</option>
+          <option value="50">50 CU</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" id="budgetAutoStopCheck" />
+          <span data-i18n="lblBudgetAutoStop">Tự tắt GPU</span>
+        </label>
+        <button id="resetBudgetBtn" data-i18n="btnResetBaseline">Đặt lại mốc</button>
+      </div>
+
+      <div class="guard-group">
+        <span class="guard-label" data-i18n="lblWindow">⏱️ Khung giờ:</span>
+        <select id="timeWindowSelect">
+          <option value="120" data-i18n="min2">2 phút</option>
+          <option value="300" selected data-i18n="min5">5 phút</option>
+          <option value="900" data-i18n="min15">15 phút</option>
+          <option value="1800" data-i18n="min30">30 phút</option>
+          <option value="3600" data-i18n="hr1">1 giờ</option>
+          <option value="0" data-i18n="optAll">Tất cả</option>
+        </select>
+
+        <span class="guard-label" data-i18n="lblSmooth">〰️ Độ mịn:</span>
+        <select id="smoothModeSelect">
+          <option value="ema_soft" selected data-i18n="smoothSoft">Mịn (Spline + EMA)</option>
+          <option value="ema_strong" data-i18n="smoothStrong">Rất mịn</option>
+          <option value="raw" data-i18n="smoothRaw">Gốc (Spline)</option>
+        </select>
+
+        <label class="checkbox-label" title="Phóng to trục Y quanh vùng biến thiên để thấy rõ thay đổi nhỏ" data-i18n-title="titleZoomY">
+          <input type="checkbox" id="autoZoomYCheck" />
+          <span data-i18n="lblZoomY">Zoom trục Y</span>
+        </label>
+      </div>
+    </section>
+
+    <div id="alertBanner" class="alert-banner"></div>
+
+    <section class="summary-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiBalanceLabel">Compute Units còn lại</div>
+        <div id="kpiBalance" class="kpi-value">--</div>
+        <div id="kpiSessionBurned" class="kpi-sub">Phiên này: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiRateLabel">Tốc độ tiêu thụ</div>
+        <div id="kpiRate" class="kpi-value">--</div>
+        <div id="kpiTodayBurned" class="kpi-sub">Hôm nay: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiRunwayLabel">Thời gian chạy ước tính</div>
+        <div id="kpiRunway" class="kpi-value">--</div>
+        <div class="kpi-sub" data-i18n="kpiRunwaySub">Theo tốc độ đốt CU hiện tại</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpiActiveLabel">Phiên đang hoạt động</div>
+        <div id="kpiActive" class="kpi-value">--</div>
+        <div id="kpiWindow" class="kpi-sub">Lịch sử biểu đồ: 0 điểm</div>
+      </div>
+    </section>
+
+    <main id="sessionsContainer"></main>
+
+    <section class="bottom-grid">
+      <div class="panel">
+        <h3>
+          <span data-i18n="panelDailyTitle">📊 Tiêu thụ CU theo ngày</span>
+          <span class="panel-sub" data-i18n="panelDailySub">Lưu cục bộ tại data/usage_history.json</span>
+        </h3>
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="thDate">Ngày</th>
+              <th data-i18n="thUsed">Đã dùng</th>
+              <th data-i18n="thPeak">Đỉnh CU/hr</th>
+              <th data-i18n="thHardware">Phần cứng</th>
+            </tr>
+          </thead>
+          <tbody id="dailyHistoryBody">
+            <tr><td colspan="4" style="color:var(--muted);" data-i18n="noDataYet">Chưa có dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>
+          <span data-i18n="panelEventsTitle">📝 Nhật ký sự kiện</span>
+          <span class="panel-sub" data-i18n="panelEventsSub">Cảnh báo, hoàn tất job &amp; thao tác</span>
+        </h3>
+        <div id="eventList" class="event-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Confirm / Prompt Modal (Stop / Restart Kernel / Delete / Kill / Mkdir) -->
+  <div id="confirmModal" class="modal-backdrop" style="z-index:80;">
+    <div class="modal">
+      <h3 id="confirmModalTitle">Xác nhận</h3>
+      <p id="confirmModalText"></p>
+      <div id="confirmInputWrap" class="form-row" style="display:none;margin-bottom:4px;">
+        <input type="text" id="confirmInput" />
+      </div>
+      <div class="modal-actions">
+        <button id="cancelConfirmBtn" data-i18n="btnCancel">Hủy</button>
+        <button id="doConfirmBtn" class="danger" data-i18n="btnConfirm">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Session Modal -->
+  <div id="newSessionModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 data-i18n="newModalTitle">Bật phiên Google Colab mới</h3>
+      <p data-i18n="newModalDesc">Khởi tạo trực tiếp máy ảo mới trên tài khoản của bạn.</p>
+      <div class="form-row">
+        <label data-i18n="newNameLabel">Tên phiên (tùy chọn)</label>
+        <input type="text" id="newNameInput" placeholder="vd: h3-gen hoặc để trống tự sinh" data-i18n-placeholder="newNamePlaceholder" />
+      </div>
+      <div class="form-row">
+        <label data-i18n="newAccelLabel">Phần cứng tăng tốc</label>
+        <select id="newAccelSelect">
+          <option value="gpu:L4">GPU — NVIDIA L4 (24 GB)</option>
+          <option value="gpu:A100">GPU — NVIDIA A100 (40/80 GB)</option>
+          <option value="gpu:T4">GPU — NVIDIA T4 (16 GB)</option>
+          <option value="gpu:G4">GPU — NVIDIA G4 (96 GB)</option>
+          <option value="gpu:H100">GPU — NVIDIA H100</option>
+          <option value="cpu:NONE" data-i18n="optStdCpu">CPU tiêu chuẩn</option>
+        </select>
+      </div>
+      <label class="checkbox-label" style="margin-top:4px;">
+        <input type="checkbox" id="newHighMemCheck" />
+        <span data-i18n="newHighMemLabel">Yêu cầu High-RAM (áp dụng cho CPU, T4, A100...)</span>
+      </label>
+      <div id="newSessionError" style="color:var(--error-fg);font-size:12.5px;margin-top:10px;display:none;"></div>
+      <div class="modal-actions">
+        <button id="cancelNewBtn" data-i18n="btnClose">Đóng</button>
+        <button id="createNewBtn" class="success" data-i18n="btnLaunchVm">Khởi tạo máy ảo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- File Explorer Modal -->
+  <div id="filesModal" class="modal-backdrop">
+    <div class="modal wide">
+      <h3 style="display:flex;justify-content:space-between;align-items:center;">
+        <span data-i18n="filesModalTitle">📁 Trình duyệt file máy ảo</span>
+        <button id="closeFilesBtn" data-i18n="btnClose">Đóng</button>
+      </h3>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;">
+        <button id="filesUpBtn" data-i18n="btnUp">⬆ Lên</button>
+        <span id="filesPathLabel" style="font-family:var(--mono);font-size:12.5px;color:var(--cyan);">/content</span>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="filesMkdirBtn" data-i18n="btnMkdir">+ Thư mục</button>
+          <button id="filesUploadBtn" class="success" data-i18n="btnUpload">⬆ Upload file</button>
+          <button id="filesReloadBtn" data-i18n="btnReload">↻ Tải lại</button>
+        </div>
+        <input type="file" id="filesUploadInput" multiple style="display:none;" />
+      </div>
+      <div id="filesDropZone" class="upload-zone">
+        <span data-i18n="dropZoneHint">Kéo thả file vào đây để upload lên thư mục hiện tại (tối đa 50 MB/file)</span>
+        <span id="filesUploadStatus" style="color:var(--cyan);font-family:var(--mono);"></span>
+      </div>
+      <div id="filesError" style="color:var(--error-fg);font-size:12.5px;margin-top:8px;display:none;"></div>
+      <div id="fileList" class="file-list"></div>
+      <pre id="filePreviewBox" class="preview-box"></pre>
+    </div>
+  </div>
+
+  <!-- Process Monitor Modal -->
+  <div id="processModal" class="modal-backdrop">
+    <div class="modal wide">
+      <h3 style="display:flex;justify-content:space-between;align-items:center;">
+        <span data-i18n="procModalTitle">⚙️ Tiến trình đang chạy trên máy ảo</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="procMethodBadge" class="badge shape">--</span>
+          <button id="procReloadBtn" class="primary" data-i18n="btnRescan">↻ Quét lại</button>
+          <button id="closeProcBtn" data-i18n="btnClose">Đóng</button>
+        </div>
+      </h3>
+      <p id="procSubtitle" style="margin-bottom:8px;" data-i18n="procModalSub">Danh sách tiến trình từ nvidia-smi và ps (sắp xếp theo VRAM/RAM).</p>
+      <div id="procError" style="color:var(--error-fg);font-size:12.5px;margin-bottom:8px;display:none;"></div>
+      <div class="file-list" style="max-height:420px;">
+        <table>
+          <thead>
+            <tr>
+              <th>PID</th>
+              <th>GPU VRAM</th>
+              <th>RAM</th>
+              <th>%CPU</th>
+              <th data-i18n="thCommand">Lệnh</th>
+              <th data-i18n="thAction">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody id="procTableBody">
+            <tr><td colspan="6" style="color:var(--muted);padding:14px;" data-i18n="procScanningShort">Đang quét...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MCP_BRIDGE_PLACEHOLDER -->
+  <script>
+    const bridge = window.__COLAB_BRIDGE__ || null;
+    function lsGet(k, fallback = null) {
+      try {
+        const v = localStorage.getItem(k);
+        return v === null ? fallback : v;
+      } catch (_) {
+        return fallback;
+      }
+    }
+    function lsSet(k, v) {
+      try { localStorage.setItem(k, v); } catch (_) {}
+    }
+
+    const transport = {
+      async apiJson(path, method = "GET", body = undefined) {
+        const res = await fetch(path, {
+          method,
+          cache: "no-store",
+          headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      },
+      async getSnapshot(refresh = false) {
+        if (bridge) return bridge.call("app_get_snapshot", { refresh });
+        return { snapshot: await this.apiJson(refresh ? "/api/refresh" : "/api/snapshot") };
+      },
+      async setConfig(patch) {
+        if (bridge) return bridge.call("app_update_config", { patch });
+        return { snapshot: await this.apiJson("/api/config", "POST", patch) };
+      },
+      async saveUiPrefs(patch) {
+        if (bridge) {
+          bridge.call("app_update_ui_prefs", { patch }).catch(() => {});
+        }
+      },
+      async resetBudget() {
+        if (bridge) return bridge.call("app_reset_budget", {});
+        return { snapshot: await this.apiJson("/api/reset-budget", "POST") };
+      },
+      async createSession(payload) {
+        if (bridge) return bridge.call("app_new_session", payload);
+        return { snapshot: await this.apiJson("/api/new", "POST", payload) };
+      },
+      async stopSession(endpoint) {
+        if (bridge) return bridge.call("app_stop_session", { endpoint });
+        return { snapshot: await this.apiJson("/api/stop", "POST", { endpoint }) };
+      },
+      async restartKernel(endpoint) {
+        if (bridge) return bridge.call("app_restart_kernel", { endpoint });
+        return { snapshot: await this.apiJson("/api/restart-kernel", "POST", { endpoint }) };
+      },
+      async listFiles(endpoint, path) {
+        if (bridge) return bridge.call("app_list_files", { endpoint, path });
+        return this.apiJson(`/api/files?endpoint=${encodeURIComponent(endpoint)}&path=${encodeURIComponent(path)}`);
+      },
+      async previewFile(endpoint, path) {
+        if (bridge) return bridge.call("app_preview_file", { endpoint, path });
+        return this.apiJson(`/api/file-preview?endpoint=${encodeURIComponent(endpoint)}&path=${encodeURIComponent(path)}`);
+      },
+      async tailFile(endpoint, path, lines) {
+        if (bridge) return bridge.call("app_tail_file", { endpoint, path, lines });
+        return this.apiJson(`/api/file-tail?endpoint=${encodeURIComponent(endpoint)}&path=${encodeURIComponent(path)}&lines=${lines}`);
+      },
+      async uploadFile(payload) {
+        if (bridge) return bridge.call("app_upload_file", payload);
+        return this.apiJson("/api/file-upload", "POST", payload);
+      },
+      async makeDir(payload) {
+        if (bridge) return bridge.call("app_make_dir", payload);
+        return this.apiJson("/api/file-mkdir", "POST", payload);
+      },
+      async deletePath(endpoint, path) {
+        if (bridge) return bridge.call("app_delete_path", { endpoint, path });
+        return this.apiJson("/api/file-delete", "POST", { endpoint, path });
+      },
+      async listProcesses(endpoint) {
+        if (bridge) return bridge.call("app_list_processes", { endpoint });
+        return this.apiJson(`/api/processes?endpoint=${encodeURIComponent(endpoint)}`);
+      },
+      async killProcess(endpoint, pid, force) {
+        if (bridge) return bridge.call("app_kill_process", { endpoint, pid, force });
+        return this.apiJson("/api/process-kill", "POST", { endpoint, pid, force });
+      },
+      async downloadFile(endpoint, path) {
+        if (bridge) return bridge.downloadFile(endpoint, path);
+        window.location.href = `/api/file-download?endpoint=${encodeURIComponent(endpoint)}&path=${encodeURIComponent(path)}`;
+      },
+      async openUrl(url) {
+        if (bridge) return bridge.openExternal(url);
+        window.open(url, "_blank", "noopener,noreferrer");
+      },
+    };
+
+    const statusDot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    const lastUpdated = document.getElementById("lastUpdated");
+    const themeBtn = document.getElementById("themeBtn");
+    const langBtn = document.getElementById("langBtn");
+    const intervalSelect = document.getElementById("intervalSelect");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const notifyBtn = document.getElementById("notifyBtn");
+    const idleTimeoutSelect = document.getElementById("idleTimeoutSelect");
+    const budgetSelect = document.getElementById("budgetSelect");
+    const budgetAutoStopCheck = document.getElementById("budgetAutoStopCheck");
+    const resetBudgetBtn = document.getElementById("resetBudgetBtn");
+    const timeWindowSelect = document.getElementById("timeWindowSelect");
+    const smoothModeSelect = document.getElementById("smoothModeSelect");
+    const autoZoomYCheck = document.getElementById("autoZoomYCheck");
+    const alertBanner = document.getElementById("alertBanner");
+    const sessionsContainer = document.getElementById("sessionsContainer");
+    const dailyHistoryBody = document.getElementById("dailyHistoryBody");
+    const eventList = document.getElementById("eventList");
+
+    let currentTheme = document.documentElement.dataset.theme || "dark";
+    let currentLang = lsGet("colab_lang", "vi") === "en" ? "en" : "vi";
+    let themePinnedByUser = lsGet("colab_theme") !== null;
+
+    const I18N = {
+      vi: {
+        appTitle: "Google Colab Resource Monitor",
+        themeDark: "🌙 Tối",
+        themeLight: "☀️ Sáng",
+        themeTooltip: "Chuyển giao diện Sáng / Tối",
+        langTooltip: "Đổi ngôn ngữ (EN / VN)",
+        notifyOn: "🔔 Cảnh báo: Bật",
+        notifyOff: "🔕 Cảnh báo: Tắt",
+        btnNewSession: "+ Tạo phiên mới",
+        titleInterval: "Chu kỳ làm mới",
+        sec1: "1 giây",
+        sec2: "2 giây",
+        sec3: "3 giây",
+        sec5: "5 giây",
+        sec10: "10 giây",
+        btnPause: "Tạm dừng",
+        btnResume: "Tiếp tục",
+        btnRefresh: "Làm mới ngay",
+        lblAutoStopIdle: "🛡️ Auto-Stop Idle:",
+        optOff: "Tắt",
+        min2: "2 phút",
+        min5: "5 phút",
+        min15: "15 phút",
+        min30: "30 phút",
+        min60: "60 phút",
+        hr1: "1 giờ",
+        optAll: "Tất cả",
+        lblBudgetCap: "💰 Budget Cap:",
+        optUnlimited: "Không giới hạn",
+        lblBudgetAutoStop: "Tự tắt GPU",
+        btnResetBaseline: "Đặt lại mốc",
+        lblWindow: "⏱️ Khung giờ:",
+        lblSmooth: "〰️ Độ mịn:",
+        smoothSoft: "Mịn (Spline + EMA)",
+        smoothStrong: "Rất mịn",
+        smoothRaw: "Gốc (Spline)",
+        titleZoomY: "Phóng to trục Y quanh vùng biến thiên để thấy rõ thay đổi nhỏ",
+        lblZoomY: "Zoom trục Y",
+        kpiBalanceLabel: "Compute Units còn lại",
+        kpiRateLabel: "Tốc độ tiêu thụ",
+        kpiRunwayLabel: "Thời gian chạy ước tính",
+        kpiRunwaySub: "Theo tốc độ đốt CU hiện tại",
+        kpiActiveLabel: "Phiên đang hoạt động",
+        thisSession: "Phiên này",
+        todayUsed: "Hôm nay đã dùng",
+        todayShort: "Hôm nay",
+        chartHistory: "Lịch sử biểu đồ",
+        pointsUnit: "điểm",
+        idleInfinity: "∞ (Nghỉ)",
+        statusConnecting: "Đang kết nối...",
+        statusError: "Lỗi kết nối",
+        statusPaused: "Đang tạm dừng",
+        statusLive: "Đang theo dõi trực tiếp",
+        statusLocalLost: "Mất kết nối tới server cục bộ",
+        updatedAt: "Cập nhật lúc",
+        budgetExceeded: "Vượt Budget Cap",
+        alertRamHigh: "System RAM cao",
+        alertVramFull: "GPU VRAM sắp đầy",
+        alertDiskFull: "Disk sắp đầy",
+        notifDoneTitle: "Colab: Notebook đã chạy xong!",
+        notifDoneBody: "{nb} trên {accel} đã chuyển sang idle.",
+        notifVramTitle: "Cảnh báo Colab VRAM!",
+        notifVramBody: "{accel} GPU RAM đạt {pct}%",
+        notifRamTitle: "Cảnh báo Colab System RAM!",
+        notifRamBody: "{accel} RAM đạt {pct}%",
+        panelDailyTitle: "📊 Tiêu thụ CU theo ngày",
+        panelDailySub: "Lưu cục bộ tại data/usage_history.json",
+        thDate: "Ngày",
+        thUsed: "Đã dùng",
+        thPeak: "Đỉnh CU/hr",
+        thHardware: "Phần cứng",
+        noDataYet: "Chưa có dữ liệu...",
+        panelEventsTitle: "📝 Nhật ký sự kiện",
+        panelEventsSub: "Cảnh báo, hoàn tất job & thao tác",
+        noEventsYet: "Chưa có sự kiện nào.",
+        emptyVmTitle: "Hiện không có máy ảo Colab nào đang chạy",
+        emptyVmDesc: "Tài khoản đang nghỉ (0.00 CU/hr). Bạn có thể bấm <b>+ Tạo phiên mới</b> ở góc trên để bật L4 / A100 / T4 ngay.",
+        showingRange: "Hiển thị {t0} → {t1} ({n} điểm)",
+        busyNow: "Đang xử lý",
+        pingTooltip: "Độ trễ HTTP tới runtime proxy",
+        slowResponse: "Phản hồi chậm",
+        slowTooltipDefault: "Một số request tới runtime bị timeout",
+        btnOpenColab: "🌐 Mở Colab",
+        btnStopSession: "⏹ Tắt phiên",
+        noData: "Chưa có dữ liệu",
+        hoverChartHint: "Rê chuột lên biểu đồ để xem từng mốc",
+        noGpu: "Không có GPU",
+        cpuOnlyRuntime: "Runtime chỉ dùng CPU",
+        ephemeralDisk: "Ổ đĩa tạm thời của phiên",
+        linesUnit: "dòng",
+        pin50: "50 dòng",
+        pin120: "120 dòng",
+        pin250: "250 dòng",
+        pinPause: "⏸ Tạm dừng",
+        pinResume: "▶ Tiếp tục",
+        pinReadNow: "↻ Đọc ngay",
+        pinUnpin: "✖ Bỏ ghim",
+        pinReading: "Đang đọc phần đuôi file log...",
+        pinReadError: "Lỗi đọc log",
+        btnCancel: "Hủy",
+        btnConfirm: "Xác nhận",
+        stopModalTitle: "Xác nhận tắt phiên Colab",
+        stopModalBody: "Tắt phiên {gpu} ({endpoint})? Toàn bộ dữ liệu chưa lưu lên Google Drive sẽ bị xóa.",
+        stopModalBtn: "Tắt phiên ngay",
+        restartModalTitle: "Xác nhận Restart Kernel",
+        restartModalBody: "Restart toàn bộ Jupyter kernel trên {endpoint} để giải phóng RAM/VRAM (vẫn giữ file trên /content)?",
+        restartError: "Lỗi restart kernel",
+        newModalTitle: "Bật phiên Google Colab mới",
+        newModalDesc: "Khởi tạo trực tiếp máy ảo mới trên tài khoản của bạn.",
+        newNameLabel: "Tên phiên (tùy chọn)",
+        newNamePlaceholder: "vd: h3-gen hoặc để trống tự sinh",
+        newAccelLabel: "Phần cứng tăng tốc",
+        optStdCpu: "CPU tiêu chuẩn",
+        newHighMemLabel: "Yêu cầu High-RAM (áp dụng cho CPU, T4, A100...)",
+        btnClose: "Đóng",
+        btnLaunchVm: "Khởi tạo máy ảo",
+        btnLaunching: "Đang cấp phát...",
+        newSessionFail: "Không tạo được phiên mới.",
+        filesModalTitle: "📁 Trình duyệt file máy ảo",
+        btnUp: "⬆ Lên",
+        btnMkdir: "+ Thư mục",
+        btnUpload: "⬆ Upload file",
+        btnReload: "↻ Tải lại",
+        dropZoneHint: "Kéo thả file vào đây để upload lên thư mục hiện tại (tối đa 50 MB/file)",
+        loadingDir: "Đang tải danh sách...",
+        emptyDir: "Thư mục trống.",
+        dirError: "Lỗi đọc thư mục",
+        btnPin: "📌 Ghim",
+        btnView: "Xem",
+        btnDownload: "⬇ Tải",
+        uploadingStatus: "Đang upload ({i}/{total}): {name}...",
+        uploadError: "Upload lỗi: {name}",
+        loadingPreview: "Đang tải nội dung...",
+        previewError: "Không đọc được file",
+        confirmDelete: "Xóa '{name}' (/{path}) trên máy ảo Colab?",
+        deleteError: "Không xóa được",
+        mkdirPrompt: "Tên thư mục mới trong /{dir}:",
+        mkdirError: "Lỗi tạo thư mục",
+        procModalTitle: "⚙️ Tiến trình đang chạy trên máy ảo",
+        btnRescan: "↻ Quét lại",
+        procModalSub: "Danh sách tiến trình từ nvidia-smi và ps (sắp xếp theo VRAM/RAM).",
+        thCommand: "Lệnh",
+        thAction: "Thao tác",
+        procScanningShort: "Đang quét...",
+        procScanningFull: "Đang quét tiến trình trên máy ảo (SSH / Kernel phụ)...",
+        procError: "Không quét được tiến trình",
+        procViaSsh: "via SSH",
+        procViaKernel: "via Kernel phụ",
+        procEmpty: "Không có tiến trình nào.",
+        procSystemBadge: "Hệ thống",
+        confirmKill: "Gửi {sig} để dừng PID {pid} trên máy ảo?",
+        killError: "Kill thất bại",
+      },
+      en: {
+        appTitle: "Google Colab Resource Monitor",
+        themeDark: "🌙 Dark",
+        themeLight: "☀️ Light",
+        themeTooltip: "Switch Light / Dark theme",
+        langTooltip: "Switch language (EN / VN)",
+        notifyOn: "🔔 Alerts: On",
+        notifyOff: "🔕 Alerts: Off",
+        btnNewSession: "+ New Session",
+        titleInterval: "Refresh interval",
+        sec1: "1s",
+        sec2: "2s",
+        sec3: "3s",
+        sec5: "5s",
+        sec10: "10s",
+        btnPause: "Pause",
+        btnResume: "Resume",
+        btnRefresh: "Refresh Now",
+        lblAutoStopIdle: "🛡️ Auto-Stop Idle:",
+        optOff: "Off",
+        min2: "2 min",
+        min5: "5 min",
+        min15: "15 min",
+        min30: "30 min",
+        min60: "60 min",
+        hr1: "1 hr",
+        optAll: "All",
+        lblBudgetCap: "💰 Budget Cap:",
+        optUnlimited: "Unlimited",
+        lblBudgetAutoStop: "Auto-stop GPU",
+        btnResetBaseline: "Reset Baseline",
+        lblWindow: "⏱️ Window:",
+        lblSmooth: "〰️ Smooth:",
+        smoothSoft: "Smooth (Spline + EMA)",
+        smoothStrong: "Extra Smooth",
+        smoothRaw: "Raw (Spline)",
+        titleZoomY: "Zoom Y-axis around active range to highlight small changes",
+        lblZoomY: "Zoom Y-Axis",
+        kpiBalanceLabel: "Compute Units Left",
+        kpiRateLabel: "Burn Rate",
+        kpiRunwayLabel: "Estimated Runtime",
+        kpiRunwaySub: "At current CU burn rate",
+        kpiActiveLabel: "Active Sessions",
+        thisSession: "This session",
+        todayUsed: "Used today",
+        todayShort: "Today",
+        chartHistory: "Chart history",
+        pointsUnit: "pts",
+        idleInfinity: "∞ (Idle)",
+        statusConnecting: "Connecting...",
+        statusError: "Connection Error",
+        statusPaused: "Paused",
+        statusLive: "Live monitoring",
+        statusLocalLost: "Lost connection to local server",
+        updatedAt: "Updated",
+        budgetExceeded: "Budget Cap exceeded",
+        alertRamHigh: "High System RAM",
+        alertVramFull: "GPU VRAM nearly full",
+        alertDiskFull: "Disk nearly full",
+        notifDoneTitle: "Colab: Notebook finished!",
+        notifDoneBody: "{nb} on {accel} became idle.",
+        notifVramTitle: "Colab VRAM Alert!",
+        notifVramBody: "{accel} GPU RAM reached {pct}%",
+        notifRamTitle: "Colab System RAM Alert!",
+        notifRamBody: "{accel} RAM reached {pct}%",
+        panelDailyTitle: "📊 Daily CU Usage",
+        panelDailySub: "Saved locally at data/usage_history.json",
+        thDate: "Date",
+        thUsed: "Used",
+        thPeak: "Peak CU/hr",
+        thHardware: "Hardware",
+        noDataYet: "No data yet...",
+        panelEventsTitle: "📝 Event Log",
+        panelEventsSub: "Alerts, job completions & actions",
+        noEventsYet: "No events yet.",
+        emptyVmTitle: "No active Colab runtime running",
+        emptyVmDesc: "Account is idle (0.00 CU/hr). Click <b>+ New Session</b> above to launch L4 / A100 / T4.",
+        showingRange: "Showing {t0} → {t1} ({n} pts)",
+        busyNow: "Active",
+        pingTooltip: "HTTP latency to runtime proxy",
+        slowResponse: "Slow response",
+        slowTooltipDefault: "Some runtime requests timed out",
+        btnOpenColab: "🌐 Open Colab",
+        btnStopSession: "⏹ Stop Session",
+        noData: "No data",
+        hoverChartHint: "Hover chart to inspect values",
+        noGpu: "No GPU",
+        cpuOnlyRuntime: "CPU-only runtime",
+        ephemeralDisk: "Session ephemeral disk",
+        linesUnit: "lines",
+        pin50: "50 lines",
+        pin120: "120 lines",
+        pin250: "250 lines",
+        pinPause: "⏸ Pause",
+        pinResume: "▶ Resume",
+        pinReadNow: "↻ Read Now",
+        pinUnpin: "✖ Unpin",
+        pinReading: "Reading log tail...",
+        pinReadError: "Failed to read log",
+        btnCancel: "Cancel",
+        btnConfirm: "Confirm",
+        stopModalTitle: "Confirm Stop Colab Session",
+        stopModalBody: "Stop {gpu} ({endpoint})? Any unsaved data not stored on Google Drive will be lost.",
+        stopModalBtn: "Stop Session",
+        restartModalTitle: "Confirm Restart Kernel",
+        restartModalBody: "Restart all Jupyter kernels on {endpoint} to free RAM/VRAM (files under /content will remain)?",
+        restartError: "Failed to restart kernel",
+        newModalTitle: "Launch New Google Colab Session",
+        newModalDesc: "Provision a new virtual machine directly on your account.",
+        newNameLabel: "Session name (optional)",
+        newNamePlaceholder: "e.g. h3-gen or leave blank",
+        newAccelLabel: "Accelerator Hardware",
+        optStdCpu: "Standard CPU",
+        newHighMemLabel: "Request High-RAM (applies to CPU, T4, A100...)",
+        btnClose: "Close",
+        btnLaunchVm: "Launch VM",
+        btnLaunching: "Provisioning...",
+        newSessionFail: "Failed to create new session.",
+        filesModalTitle: "📁 VM File Explorer",
+        btnUp: "⬆ Up",
+        btnMkdir: "+ New Folder",
+        btnUpload: "⬆ Upload",
+        btnReload: "↻ Reload",
+        dropZoneHint: "Drag & drop files here to upload to current folder (max 50 MB/file)",
+        loadingDir: "Loading directory...",
+        emptyDir: "Empty folder.",
+        dirError: "Failed to list directory",
+        btnPin: "📌 Pin",
+        btnView: "View",
+        btnDownload: "⬇ Download",
+        uploadingStatus: "Uploading ({i}/{total}): {name}...",
+        uploadError: "Upload failed: {name}",
+        loadingPreview: "Loading file content...",
+        previewError: "Failed to read file",
+        confirmDelete: "Delete '{name}' (/{path}) on Colab VM?",
+        deleteError: "Failed to delete",
+        mkdirPrompt: "New folder name in /{dir}:",
+        mkdirError: "Failed to create folder",
+        procModalTitle: "⚙️ Running VM Processes",
+        btnRescan: "↻ Rescan",
+        procModalSub: "Processes from nvidia-smi and ps (sorted by VRAM/RAM).",
+        thCommand: "Command",
+        thAction: "Action",
+        procScanningShort: "Scanning...",
+        procScanningFull: "Scanning VM processes (SSH / Ephemeral Kernel)...",
+        procError: "Failed to scan processes",
+        procViaSsh: "via SSH",
+        procViaKernel: "via Ephemeral Kernel",
+        procEmpty: "No processes found.",
+        procSystemBadge: "System",
+        confirmKill: "Send {sig} to terminate PID {pid} on VM?",
+        killError: "Kill failed",
+      },
+    };
+
+    function t(key, vars = null) {
+      const dict = I18N[currentLang] || I18N.vi;
+      let str = dict[key] ?? I18N.vi[key] ?? key;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          str = str.replaceAll(`{${k}}`, String(v ?? ""));
+        }
+      }
+      return str;
+    }
+
+    function getLocale() {
+      return currentLang === "en" ? "en-US" : "vi-VN";
+    }
+
+    function getThemeColors() {
+      return currentTheme === "light"
+        ? { amber: "#d97706", rose: "#db2777", emerald: "#059669", cyan: "#0284c7", danger: "#dc2626" }
+        : { amber: "#f59e0b", rose: "#f472b6", emerald: "#34d399", cyan: "#38bdf8", danger: "#ef4444" };
+    }
+
+    const EVENT_EN_RULES = [
+      [/^Dashboard đã khởi động và kết nối Colab CLI\.$/, () => "Dashboard started and connected to Colab CLI."],
+      [/^Đã đặt lại mốc theo dõi tiêu hao CU cho phiên hiện tại\.$/, () => "CU burn baseline reset for the current session."],
+      [/^\[(.+?)\] System RAM đạt ([\d.]+)% \(([\d.]+) \/ ([\d.]+) GiB\)\.$/, (_, a, p, u, tot) => `[${a}] System RAM reached ${p}% (${u} / ${tot} GiB).`],
+      [/^\[(.+?)\] GPU VRAM đạt ([\d.]+)% \(([\d.]+) \/ ([\d.]+) GiB\)\.$/, (_, a, p, u, tot) => `[${a}] GPU VRAM reached ${p}% (${u} / ${tot} GiB).`],
+      [/^Notebook '(.+?)' trên (.+?) đã chạy xong \(idle\)\.$/, (_, nb, a) => `Notebook '${nb}' on ${a} finished running (idle).`],
+      [/^Auto-Stop: đã tắt (.+?) \((.+?)\) sau (\d+) phút rảnh\.$/, (_, a, ep, m) => `Auto-Stop: stopped ${a} (${ep}) after ${m} min idle.`],
+      [/^Lỗi Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Auto-Stop error on ${ep}: ${err}`],
+      [/^Đã chạm ngưỡng Budget Cap: ([\d.]+) \/ ([\d.]+) CU\.$/, (_, used, cap) => `Budget Cap reached: ${used} / ${cap} CU.`],
+      [/^Budget Auto-Stop: đã tắt (.+?) \((.+?)\) do vượt ([\d.]+) CU\.$/, (_, a, ep, cap) => `Budget Auto-Stop: stopped ${a} (${ep}) after exceeding ${cap} CU.`],
+      [/^Lỗi Budget Auto-Stop ([^:]+): ([\s\S]+)$/, (_, ep, err) => `Budget Auto-Stop error on ${ep}: ${err}`],
+      [/^Đã dừng thủ công phiên (.+)\.$/, (_, ep) => `Manually stopped session ${ep}.`],
+      [/^Đã bật phiên mới '(.+?)' \((.+?) \/ (.+?)\)\.$/, (_, name, acc, shape) => `Started new session '${name}' (${acc} / ${shape}).`],
+      [/^Đã restart (\d+) kernel trên (.+)\.$/, (_, n, ep) => `Restarted ${n} kernel(s) on ${ep}.`],
+      [/^Đã upload '(.+?)' \(([\d.]+) KB\) vào \/(.*)\.$/, (_, f, kb, dir) => `Uploaded '${f}' (${kb} KB) to /${dir}.`],
+      [/^Đã tạo thư mục \/(.*)\.$/, (_, dir) => `Created folder /${dir}.`],
+      [/^Đã xóa \/(.+?) trên (.+)\.$/, (_, p, ep) => `Deleted /${p} on ${ep}.`],
+      [/^Đã gửi (.+?) tới PID (\d+) trên (.+?) \((.+?)\)\.$/, (_, sig, pid, ep, m) => `Sent ${sig} to PID ${pid} on ${ep} (${m === "kernel phụ" ? "ephemeral kernel" : m}).`],
+    ];
+
+    function translateEventMessage(msg) {
+      const text = String(msg ?? "");
+      if (currentLang !== "en") return text;
+      for (const [re, fmt] of EVENT_EN_RULES) {
+        const m = text.match(re);
+        if (m) return fmt(...m);
+      }
+      return text;
+    }
+
+    let pollTimer = null;
+    let snapInFlight = false;
+    let currentState = null;
+    let alertsEnabled = lsGet("colab_alerts_enabled") === "1";
+    let timeWindowSec = Number(lsGet("colab_time_window", 300));
+    let smoothMode = lsGet("colab_smooth_mode", "ema_soft") || "ema_soft";
+    let autoZoomY = lsGet("colab_auto_zoom_y") === "1";
+    let prevNbStates = {};
+    let alertCooldowns = {};
+    let pendingAction = null;
+    let activeHover = null;
+
+    timeWindowSelect.value = String(timeWindowSec);
+    smoothModeSelect.value = smoothMode;
+    autoZoomYCheck.checked = autoZoomY;
+
+    let filesEndpoint = null;
+    let filesCurrentPath = "content";
+    let procEndpoint = null;
+    let pinnedLogs = {};
+    try { pinnedLogs = JSON.parse(lsGet("colab_pinned_logs", "{}")); } catch (_) { pinnedLogs = {}; }
+    let tailCache = {};
+    let tailInFlight = {};
+    let tailTimer = null;
+
+    function formatHours(h) {
+      if (h === null || h === undefined || !isFinite(h)) return t("idleInfinity");
+      const hrs = Math.floor(h);
+      const mins = Math.round((h - hrs) * 60);
+      return `${hrs}h ${String(mins).padStart(2, "0")}m`;
+    }
+
+    function formatDurationSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      if (m >= 60) {
+        const h = Math.floor(m / 60);
+        return `${h}h ${String(m % 60).padStart(2, "0")}m`;
+      }
+      return `${m}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    function formatBytes(bytes) {
+      if (bytes === null || bytes === undefined) return "";
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+      if (bytes < 1024 ** 3) return `${(bytes / (1024 ** 2)).toFixed(1)} MB`;
+      return `${(bytes / (1024 ** 3)).toFixed(2)} GB`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function playChime(freq = 660) {
+      if (!alertsEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function sendAlert(key, title, body, freq = 660) {
+      if (!alertsEnabled) return;
+      const now = Date.now();
+      if (alertCooldowns[key] && now - alertCooldowns[key] < 60000) return;
+      alertCooldowns[key] = now;
+      playChime(freq);
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          new Notification(title, { body });
+        }
+      } catch (_) {}
+    }
+
+    function updateNotifyBtn() {
+      notifyBtn.textContent = alertsEnabled ? t("notifyOn") : t("notifyOff");
+      notifyBtn.className = alertsEnabled ? "active-toggle" : "";
+    }
+
+    function updateThemeBtn() {
+      themeBtn.textContent = currentTheme === "light" ? t("themeLight") : t("themeDark");
+      themeBtn.title = t("themeTooltip");
+    }
+
+    function updateLangBtn() {
+      langBtn.textContent = currentLang === "en" ? "🌐 EN" : "🌐 VN";
+      langBtn.title = t("langTooltip");
+    }
+
+    function applyUiPrefs(prefs) {
+      if (!prefs || typeof prefs !== "object") return;
+      if (prefs.theme === "light" || prefs.theme === "dark") {
+        currentTheme = prefs.theme;
+        themePinnedByUser = true;
+        document.documentElement.dataset.theme = currentTheme;
+      }
+      if (prefs.lang === "vi" || prefs.lang === "en") {
+        currentLang = prefs.lang;
+      }
+      if (prefs.time_window !== undefined) {
+        timeWindowSec = Number(prefs.time_window);
+        timeWindowSelect.value = String(timeWindowSec);
+      }
+      if (prefs.smooth_mode) {
+        smoothMode = prefs.smooth_mode;
+        smoothModeSelect.value = smoothMode;
+      }
+      if (prefs.auto_zoom_y !== undefined) {
+        autoZoomY = Boolean(prefs.auto_zoom_y);
+        autoZoomYCheck.checked = autoZoomY;
+      }
+      if (prefs.alerts_enabled !== undefined) {
+        alertsEnabled = Boolean(prefs.alerts_enabled);
+      }
+      if (prefs.pinned_logs && typeof prefs.pinned_logs === "object") {
+        pinnedLogs = { ...prefs.pinned_logs };
+      }
+      applyStaticI18n();
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+        el.title = t(el.dataset.i18nTitle);
+      });
+      document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      updateNotifyBtn();
+      updateThemeBtn();
+      updateLangBtn();
+      pauseBtn.textContent = (currentState && currentState.paused) ? t("btnResume") : t("btnPause");
+      if (!currentState) {
+        statusText.textContent = t("statusConnecting");
+      }
+    }
+
+    themeBtn.addEventListener("click", () => {
+      currentTheme = currentTheme === "dark" ? "light" : "dark";
+      themePinnedByUser = true;
+      document.documentElement.dataset.theme = currentTheme;
+      lsSet("colab_theme", currentTheme);
+      transport.saveUiPrefs({ theme: currentTheme });
+      updateThemeBtn();
+      if (currentState) render(currentState);
+    });
+
+    langBtn.addEventListener("click", () => {
+      currentLang = currentLang === "vi" ? "en" : "vi";
+      lsSet("colab_lang", currentLang);
+      transport.saveUiPrefs({ lang: currentLang });
+      applyStaticI18n();
+      if (currentState) render(currentState);
+    });
+
+    notifyBtn.addEventListener("click", async () => {
+      alertsEnabled = !alertsEnabled;
+      try {
+        if (alertsEnabled && "Notification" in window && Notification.permission === "default") {
+          await Notification.requestPermission();
+        }
+      } catch (_) {}
+      lsSet("colab_alerts_enabled", alertsEnabled ? "1" : "0");
+      transport.saveUiPrefs({ alerts_enabled: alertsEnabled });
+      updateNotifyBtn();
+      if (alertsEnabled) playChime(784);
+    });
+    applyStaticI18n();
+
+    function pctColor(pct, baseColor) {
+      const colors = getThemeColors();
+      if (pct >= 92) return colors.danger;
+      if (pct >= 80) return colors.amber;
+      return baseColor;
+    }
+
+    function filterHistoryWindow(points) {
+      if (!points || !points.length) return [];
+      if (!timeWindowSec || timeWindowSec <= 0) return points;
+      const cutoff = Date.now() - timeWindowSec * 1000;
+      const filtered = points.filter(p => Date.parse(p.ts) >= cutoff);
+      return filtered.length ? filtered : points.slice(-2);
+    }
+
+    function downsamplePoints(points, maxCount = 140) {
+      if (points.length <= maxCount) return points;
+      const out = [];
+      const step = points.length / maxCount;
+      const numKeys = ["ram_pct", "ram_gib", "disk_pct", "disk_gib", "gpu_pct", "gpu_gib", "gpu_util"];
+      for (let i = 0; i < maxCount; i++) {
+        const start = Math.floor(i * step);
+        const end = Math.min(points.length, Math.floor((i + 1) * step));
+        const bucket = points.slice(start, Math.max(start + 1, end));
+        const mid = bucket[Math.floor(bucket.length / 2)];
+        const agg = { ts: mid.ts };
+        for (const k of numKeys) {
+          const avg = bucket.reduce((acc, p) => acc + Number(p[k] || 0), 0) / bucket.length;
+          agg[k] = Number(avg.toFixed(2));
+        }
+        out.push(agg);
+      }
+      return out;
+    }
+
+    function smoothValuesZeroPhase(values, mode) {
+      const n = values.length;
+      if (n < 3 || mode === "raw") return values.slice();
+      const alpha = mode === "ema_strong" ? 0.25 : 0.45;
+      const fwd = new Array(n);
+      fwd[0] = values[0];
+      for (let i = 1; i < n; i++) {
+        fwd[i] = alpha * values[i] + (1 - alpha) * fwd[i - 1];
+      }
+      const bwd = new Array(n);
+      bwd[n - 1] = fwd[n - 1];
+      for (let i = n - 2; i >= 0; i--) {
+        bwd[i] = alpha * fwd[i] + (1 - alpha) * bwd[i + 1];
+      }
+      return bwd;
+    }
+
+    function buildMonotoneSplinePath(pts) {
+      const n = pts.length;
+      if (n === 0) return "";
+      if (n === 1) return `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      if (n === 2) {
+        return `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)} L ${pts[1][0].toFixed(1)},${pts[1][1].toFixed(1)}`;
+      }
+      const d = new Array(n - 1);
+      const dx = new Array(n - 1);
+      for (let i = 0; i < n - 1; i++) {
+        dx[i] = Math.max(1e-6, pts[i + 1][0] - pts[i][0]);
+        d[i] = (pts[i + 1][1] - pts[i][1]) / dx[i];
+      }
+      const m = new Array(n);
+      m[0] = d[0];
+      m[n - 1] = d[n - 2];
+      for (let i = 1; i < n - 1; i++) {
+        if (d[i - 1] * d[i] <= 0) {
+          m[i] = 0;
+        } else {
+          m[i] = (d[i - 1] + d[i]) / 2;
+        }
+      }
+      for (let i = 0; i < n - 1; i++) {
+        if (Math.abs(d[i]) < 1e-9) {
+          m[i] = 0;
+          m[i + 1] = 0;
+        } else {
+          const a = m[i] / d[i];
+          const b = m[i + 1] / d[i];
+          const s2 = a * a + b * b;
+          if (s2 > 9) {
+            const tau = 3 / Math.sqrt(s2);
+            m[i] = tau * a * d[i];
+            m[i + 1] = tau * b * d[i];
+          }
+        }
+      }
+      let path = `M ${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < n - 1; i++) {
+        const c1x = pts[i][0] + dx[i] / 3;
+        const c1y = pts[i][1] + (m[i] * dx[i]) / 3;
+        const c2x = pts[i + 1][0] - dx[i] / 3;
+        const c2y = pts[i + 1][1] - (m[i + 1] * dx[i]) / 3;
+        path += ` C ${c1x.toFixed(1)},${c1y.toFixed(1)} ${c2x.toFixed(1)},${c2y.toFixed(1)} ${pts[i + 1][0].toFixed(1)},${pts[i + 1][1].toFixed(1)}`;
+      }
+      return path;
+    }
+
+    function formatTickTime(ts) {
+      const d = new Date(ts);
+      const loc = getLocale();
+      if (timeWindowSec >= 1800) {
+        return d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", hour12: false });
+      }
+      return d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+    }
+
+    function buildSparkline(points, key, gibKey, color, unitLabel, chartId) {
+      const w = 360, h = 108, pad = 12;
+      const hGrid = [0.25, 0.5, 0.75].map(f => {
+        const y = (h - f * h).toFixed(1);
+        return `<line x1="0" y1="${y}" x2="${w}" y2="${y}" stroke="var(--spark-grid-h)" stroke-width="1" />`;
+      }).join("");
+      const vGrid = [1 / 3, 2 / 3].map(f => {
+        const x = (f * w).toFixed(1);
+        return `<line x1="${x}" y1="0" x2="${x}" y2="${h}" stroke="var(--spark-grid-v)" stroke-width="1" stroke-dasharray="2,3" />`;
+      }).join("");
+
+      const windowed = filterHistoryWindow(points);
+      const slice = downsamplePoints(windowed, 160);
+      if (slice.length === 0) {
+        return `
+          <div class="spark-wrap"><svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${hGrid}${vGrid}</svg></div>
+          <div class="spark-time-axis"><span>--:--</span><span>--:--</span><span>--:--</span><span>--:--</span></div>
+        `;
+      }
+
+      const rawVals = slice.map(pt => Math.max(0, Math.min(100, Number(pt[key] || 0))));
+      const smoothVals = smoothValuesZeroPhase(rawVals, smoothMode);
+
+      let yMin = 0, yMax = 100;
+      if (autoZoomY && smoothVals.length >= 2) {
+        const minV = Math.min(...rawVals, ...smoothVals);
+        const maxV = Math.max(...rawVals, ...smoothVals);
+        const span = Math.max(6, maxV - minV);
+        yMin = Math.max(0, Math.floor(minV - span * 0.25));
+        yMax = Math.min(100, Math.ceil(maxV + span * 0.25));
+        if (yMax - yMin < 5) {
+          yMin = Math.max(0, yMin - 3);
+          yMax = Math.min(100, yMax + 3);
+        }
+      }
+
+      const n = slice.length;
+      const times = slice.map(pt => Date.parse(pt.ts));
+      const tStart = times[0];
+      const tEnd = times[n - 1];
+      const tSpan = Math.max(1000, tEnd - tStart);
+
+      const pts = smoothVals.map((val, idx) => {
+        const x = n === 1 ? w : ((times[idx] - tStart) / tSpan) * w;
+        const norm = (Math.max(yMin, Math.min(yMax, val)) - yMin) / Math.max(1e-6, yMax - yMin);
+        const y = h - pad - norm * (h - pad * 2);
+        return [x, y];
+      });
+
+      const linePath = buildMonotoneSplinePath(pts);
+      const firstPt = pts[0];
+      const lastPt = pts[pts.length - 1];
+      const areaPath = `${linePath} L ${lastPt[0].toFixed(1)},${h} L ${firstPt[0].toFixed(1)},${h} Z`;
+      const gradId = `g_${key}_${Math.random().toString(36).slice(2, 7)}`;
+
+      const encoded = escapeHtml(JSON.stringify(slice.map((p, idx) => ({
+        t: new Date(p.ts).toLocaleTimeString(getLocale(), { hour12: false }),
+        pct: p[key],
+        gib: p[gibKey],
+        util: p.gpu_util,
+        xPct: (pts[idx][0] / w) * 100,
+        yPct: (pts[idx][1] / h) * 100,
+      }))));
+
+      const tickTs = n === 1
+        ? [tStart]
+        : [tStart, tStart + tSpan / 3, tStart + (2 * tSpan) / 3, tEnd];
+      const ticksHtml = tickTs.map(t => `<span>${formatTickTime(t)}</span>`).join("");
+
+      return `
+        <div class="spark-wrap" data-chart-id="${escapeHtml(chartId)}" data-points="${encoded}" data-unit="${escapeHtml(unitLabel)}" data-color="${escapeHtml(color)}" onmousemove="onSparkMove(event, this)" onmouseleave="onSparkLeave(this)">
+          <svg class="spark-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${color}" stop-opacity="0.30" />
+                <stop offset="100%" stop-color="${color}" stop-opacity="0.02" />
+              </linearGradient>
+            </defs>
+            ${hGrid}
+            ${vGrid}
+            <path d="${areaPath}" fill="url(#${gradId})" />
+            <path d="${linePath}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="${lastPt[0].toFixed(1)}" cy="${lastPt[1].toFixed(1)}" r="3.2" fill="${color}" />
+          </svg>
+          <div class="spark-y-labels"><span>${yMax}%</span><span>${yMin}%</span></div>
+          <div class="spark-crosshair"></div>
+          <div class="spark-dot"></div>
+          <div class="spark-tooltip"></div>
+        </div>
+        <div class="spark-time-axis">${ticksHtml}</div>
+      `;
+    }
+
+    function applyHoverAtRatio(wrap, ratio) {
+      const pts = JSON.parse(wrap.dataset.points || "[]");
+      if (!pts.length) return;
+      const targetPct = ratio * 100;
+      let pt = pts[0];
+      let bestDist = Math.abs(pt.xPct - targetPct);
+      for (let i = 1; i < pts.length; i++) {
+        const dist = Math.abs(pts[i].xPct - targetPct);
+        if (dist < bestDist) {
+          bestDist = dist;
+          pt = pts[i];
+        }
+      }
+      const cross = wrap.querySelector(".spark-crosshair");
+      const dot = wrap.querySelector(".spark-dot");
+      const tip = wrap.querySelector(".spark-tooltip");
+      cross.style.display = "block";
+      cross.style.left = `${pt.xPct}%`;
+      dot.style.display = "block";
+      dot.style.left = `${pt.xPct}%`;
+      dot.style.top = `${pt.yPct}%`;
+      dot.style.background = wrap.dataset.color || getThemeColors().cyan;
+      tip.style.display = "block";
+      const utilStr = wrap.dataset.unit === "VRAM"
+        ? ` | Util ${pt.util}%`
+        : wrap.dataset.unit === "UTIL"
+        ? ""
+        : "";
+      tip.textContent = wrap.dataset.unit === "UTIL"
+        ? `${pt.t} • GPU Compute: ${pt.pct}%`
+        : `${pt.t} • ${pt.gib} GiB (${pt.pct}%)${utilStr}`;
+      if (pt.xPct > 55) {
+        tip.style.left = "auto";
+        tip.style.right = "6px";
+      } else {
+        tip.style.right = "auto";
+        tip.style.left = "6px";
+      }
+    }
+
+    window.onSparkMove = (ev, wrap) => {
+      const rect = wrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+      activeHover = { chartId: wrap.dataset.chartId, ratio };
+      applyHoverAtRatio(wrap, ratio);
+    };
+
+    window.onSparkLeave = (wrap) => {
+      activeHover = null;
+      const cross = wrap.querySelector(".spark-crosshair");
+      const dot = wrap.querySelector(".spark-dot");
+      const tip = wrap.querySelector(".spark-tooltip");
+      if (cross) cross.style.display = "none";
+      if (dot) dot.style.display = "none";
+      if (tip) tip.style.display = "none";
+    };
+
+    function checkTransitionsAndAlerts(data) {
+      const sessions = data.sessions || [];
+      for (const s of sessions) {
+        for (const nb of s.notebooks || []) {
+          const key = `${s.endpoint}:${nb.id || nb.name}`;
+          const prev = prevNbStates[key];
+          if (prev === "busy" && nb.state === "idle") {
+            sendAlert(`done_${key}`, t("notifDoneTitle"), t("notifDoneBody", { nb: nb.name, accel: s.accelerator }), 880);
+          }
+          prevNbStates[key] = nb.state;
+        }
+        const r = s.resources;
+        if (r) {
+          if (r.gpus?.[0]?.pct >= 95) {
+            sendAlert(`vram_${s.endpoint}`, t("notifVramTitle"), t("notifVramBody", { accel: s.accelerator, pct: r.gpus[0].pct }), 520);
+          }
+          if (r.ram?.pct >= 90) {
+            sendAlert(`ram_${s.endpoint}`, t("notifRamTitle"), t("notifRamBody", { accel: s.accelerator, pct: r.ram.pct }), 520);
+          }
+        }
+      }
+    }
+
+    function render(data) {
+      currentState = data;
+      const usage = data.usage || {};
+      const cfg = data.config || {};
+      const sessions = data.sessions || [];
+      const historyMap = data.history || {};
+      const loc = getLocale();
+      const colors = getThemeColors();
+
+      if (data.error) {
+        statusDot.className = "status-dot error";
+        statusText.textContent = t("statusError");
+      } else if (data.paused) {
+        statusDot.className = "status-dot paused";
+        statusText.textContent = t("statusPaused");
+      } else {
+        statusDot.className = "status-dot";
+        statusText.textContent = t("statusLive");
+      }
+
+      pauseBtn.textContent = data.paused ? t("btnResume") : t("btnPause");
+      if (cfg.interval_sec) intervalSelect.value = String(Math.round(cfg.interval_sec));
+      if (cfg.auto_stop_idle_min !== undefined) idleTimeoutSelect.value = String(cfg.auto_stop_idle_min);
+      if (cfg.budget_cap_cu !== undefined) budgetSelect.value = String(cfg.budget_cap_cu);
+      budgetAutoStopCheck.checked = Boolean(cfg.budget_auto_stop);
+
+      if (data.timestamp) {
+        lastUpdated.textContent = `• ${t("updatedAt")} ${new Date(data.timestamp).toLocaleTimeString(loc, { hour12: false })}`;
+      }
+
+      document.getElementById("kpiBalance").textContent =
+        usage.balance !== undefined ? `${usage.balance.toFixed(2)} CU` : "--";
+      const budgetCap = Number(cfg.budget_cap_cu || 0);
+      const burnedText = usage.session_burned !== undefined ? `${usage.session_burned.toFixed(2)} CU` : "--";
+      document.getElementById("kpiSessionBurned").textContent =
+        budgetCap > 0 ? `${t("thisSession")}: ${burnedText} / ${budgetCap} CU` : `${t("thisSession")}: ${burnedText}`;
+
+      document.getElementById("kpiRate").textContent =
+        usage.rate_per_hour !== undefined ? `${usage.rate_per_hour.toFixed(2)} /hr` : "--";
+
+      const daily = data.daily_history || [];
+      const todayRow = daily[0];
+      document.getElementById("kpiTodayBurned").textContent =
+        todayRow ? `${t("todayUsed")}: ${Number(todayRow.burned || 0).toFixed(2)} CU` : `${t("todayShort")}: 0.00 CU`;
+
+      document.getElementById("kpiRunway").textContent =
+        usage.rate_per_hour !== undefined ? formatHours(usage.est_hours_remaining) : "--";
+      document.getElementById("kpiActive").textContent =
+        usage.active_assignments !== undefined ? String(usage.active_assignments) : String(sessions.length);
+
+      const firstHistLen = sessions.length && historyMap[sessions[0].endpoint]
+        ? historyMap[sessions[0].endpoint].length
+        : (data.cu_history || []).length;
+      document.getElementById("kpiWindow").textContent = `${t("chartHistory")}: ${firstHistLen} ${t("pointsUnit")}`;
+
+      // Alerts banner
+      const alerts = [];
+      if (data.error) alerts.push(`API: ${data.error}`);
+      if (budgetCap > 0 && usage.session_burned >= budgetCap) {
+        alerts.push(`${t("budgetExceeded")}: ${usage.session_burned.toFixed(2)} / ${budgetCap} CU`);
+      }
+      for (const s of sessions) {
+        const r = s.resources;
+        if (!r) continue;
+        if (r.ram.pct >= 90) alerts.push(`[${s.accelerator}] ${t("alertRamHigh")}: ${r.ram.pct}%`);
+        if (r.gpus?.[0]?.pct >= 95) alerts.push(`[${s.accelerator}] ${t("alertVramFull")}: ${r.gpus[0].pct}%`);
+        if (r.disk.pct >= 90) alerts.push(`[${s.accelerator}] ${t("alertDiskFull")}: ${r.disk.pct}%`);
+      }
+      if (alerts.length) {
+        alertBanner.textContent = alerts.join("  |  ");
+        alertBanner.classList.add("visible");
+      } else {
+        alertBanner.classList.remove("visible");
+      }
+
+      checkTransitionsAndAlerts(data);
+
+      // Daily CU table
+      if (daily.length === 0) {
+        dailyHistoryBody.innerHTML = `<tr><td colspan="4" style="color:var(--muted);">${escapeHtml(t("noDataYet"))}</td></tr>`;
+      } else {
+        dailyHistoryBody.innerHTML = daily.map(d => `
+          <tr>
+            <td class="mono">${escapeHtml(d.date)}</td>
+            <td class="mono" style="color:var(--amber);">${Number(d.burned || 0).toFixed(2)} CU</td>
+            <td class="mono">${Number(d.peak_rate || 0).toFixed(2)}/hr</td>
+            <td>${escapeHtml((d.accelerators || []).join(", ") || "CPU")}</td>
+          </tr>
+        `).join("");
+      }
+
+      // Events
+      const events = data.events || [];
+      eventList.innerHTML = events.length
+        ? events.map(e => `
+            <div class="event-row">
+              <span class="event-time">${new Date(e.ts).toLocaleTimeString(loc, { hour12: false })}</span>
+              <span>${escapeHtml(translateEventMessage(e.message))}</span>
+            </div>
+          `).join("")
+        : `<div style="color:var(--muted);font-size:12.5px;">${escapeHtml(t("noEventsYet"))}</div>`;
+
+      // Sessions
+      if (sessions.length === 0) {
+        sessionsContainer.innerHTML = `
+          <div class="empty-box">
+            <h3 style="color:var(--text);margin-bottom:8px;">${escapeHtml(t("emptyVmTitle"))}</h3>
+            <p style="margin-bottom:12px;">${t("emptyVmDesc")}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const idleLimitMin = Number(cfg.auto_stop_idle_min || 0);
+      sessionsContainer.innerHTML = sessions.map(s => {
+        const res = s.resources;
+        const hist = historyMap[s.endpoint] || [];
+        const windowedHist = filterHistoryWindow(hist);
+        const rangeLabel = windowedHist.length >= 2
+          ? t("showingRange", {
+              t0: new Date(windowedHist[0].ts).toLocaleTimeString(loc, { hour12: false }),
+              t1: new Date(windowedHist[windowedHist.length - 1].ts).toLocaleTimeString(loc, { hour12: false }),
+              n: windowedHist.length,
+            })
+          : `${windowedHist.length} ${t("pointsUnit")}`;
+        const gpu = res?.gpus?.[0];
+        const ram = res?.ram;
+        const disk = res?.disk;
+
+        let idleBadge = "";
+        if (s.is_idle) {
+          const limitTxt = idleLimitMin > 0 ? ` / ${idleLimitMin}m` : "";
+          idleBadge = `<span class="badge idle-timer">Idle: ${formatDurationSec(s.idle_seconds || 0)}${limitTxt}</span>`;
+        } else {
+          idleBadge = `<span class="badge busy-now">${escapeHtml(t("busyNow"))}</span>`;
+        }
+
+        const notebooksHtml = (s.notebooks || []).map(nb => `
+          <span class="nb-chip">
+            <span>📓 ${escapeHtml(nb.name)}</span>
+            <span class="nb-state ${nb.state === "busy" ? "busy" : "idle"}">${escapeHtml(nb.state)}</span>
+          </span>
+        `).join("");
+
+        const warnTooltip = (s.warnings || []).join(" | ");
+        const pingHtml = s.ping_ms !== null && s.ping_ms !== undefined
+          ? `<span class="badge ping" title="${escapeHtml(t("pingTooltip"))}">Ping: ${s.ping_ms} ms</span>`
+          : "";
+        const pinned = pinnedLogs[s.endpoint];
+        const tailData = tailCache[s.endpoint];
+        const pinnedHtml = pinned ? `
+          <div class="log-drawer">
+            <div class="log-drawer-head">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span>📌 <b>Live Log:</b> <span style="font-family:var(--mono);color:var(--cyan);">/${escapeHtml(pinned.path)}</span></span>
+                ${tailData && tailData.total_lines !== undefined ? `<span class="badge ping">${formatBytes(tailData.size)} • ${tailData.total_lines} ${escapeHtml(t("linesUnit"))}</span>` : ""}
+                ${tailData?.error ? `<span class="badge warn">${escapeHtml(tailData.error)}</span>` : ""}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <select onchange="setPinLines('${escapeHtml(s.endpoint)}', this.value)" style="padding:3px 7px;font-size:11.5px;">
+                  <option value="50" ${pinned.lines === 50 ? "selected" : ""}>${escapeHtml(t("pin50"))}</option>
+                  <option value="120" ${(!pinned.lines || pinned.lines === 120) ? "selected" : ""}>${escapeHtml(t("pin120"))}</option>
+                  <option value="250" ${pinned.lines === 250 ? "selected" : ""}>${escapeHtml(t("pin250"))}</option>
+                </select>
+                <button onclick="togglePinPause('${escapeHtml(s.endpoint)}')">${escapeHtml(pinned.paused ? t("pinResume") : t("pinPause"))}</button>
+                <button onclick="refreshPinnedLog('${escapeHtml(s.endpoint)}')">${escapeHtml(t("pinReadNow"))}</button>
+                <button class="danger" onclick="unpinLog('${escapeHtml(s.endpoint)}')">${escapeHtml(t("pinUnpin"))}</button>
+              </div>
+            </div>
+            <pre id="tailBox_${escapeHtml(s.endpoint)}" class="log-drawer-body">${escapeHtml(tailData?.text ?? t("pinReading"))}</pre>
+          </div>
+        ` : "";
+
+        return `
+          <article class="session-card">
+            <div class="session-head">
+              <div class="session-title">
+                <span class="badge gpu">${escapeHtml(gpu ? gpu.name : s.accelerator)}</span>
+                <span class="badge shape">${escapeHtml(s.machine_shape)} • ${escapeHtml(s.variant)}</span>
+                ${idleBadge}
+                ${pingHtml}
+                ${s.stale ? `<span class="badge warn" title="${escapeHtml(warnTooltip || t("slowTooltipDefault"))}">${escapeHtml(t("slowResponse"))}${warnTooltip ? " ⓘ" : ""}</span>` : ""}
+                <span class="endpoint-id">${escapeHtml(s.name !== s.endpoint ? `${s.name} (${s.endpoint})` : s.endpoint)}</span>
+                <span class="endpoint-id" style="color:var(--accent-link);">• ${escapeHtml(rangeLabel)}</span>
+              </div>
+
+              <div class="session-actions">
+                <button onclick="openColabUrl('${escapeHtml(s.colab_url)}')">${escapeHtml(t("btnOpenColab"))}</button>
+                <button class="primary" onclick="openFilesModal('${escapeHtml(s.endpoint)}')">📁 Files</button>
+                <button class="primary" onclick="openProcessModal('${escapeHtml(s.endpoint)}')">⚙️ Processes</button>
+                <button class="warn" onclick="confirmRestartKernel('${escapeHtml(s.endpoint)}')">↻ Restart Kernel</button>
+                <button class="danger" onclick="confirmStopSession('${escapeHtml(s.endpoint)}', '${escapeHtml(gpu ? gpu.name : s.accelerator)}')">${escapeHtml(t("btnStopSession"))}</button>
+              </div>
+
+              ${notebooksHtml ? `<div class="notebook-list">${notebooksHtml}</div>` : ""}
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-top">
+                  <span class="metric-name">System RAM</span>
+                  <span class="metric-pct">${ram ? `${ram.pct}%` : "--"}</span>
+                </div>
+                <div class="metric-val" style="color:var(--amber);">
+                  ${ram ? `${ram.used_gib.toFixed(1)} / ${ram.total_gib.toFixed(1)} GiB` : escapeHtml(t("noData"))}
+                </div>
+                <div class="metric-extra">${escapeHtml(t("hoverChartHint"))}</div>
+                ${buildSparkline(hist, "ram_pct", "ram_gib", colors.amber, "RAM", `${s.endpoint}:ram`)}
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${ram ? ram.pct : 0}%;background:${pctColor(ram?.pct || 0, colors.amber)};"></div>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-top">
+                  <span class="metric-name">GPU RAM (${escapeHtml(gpu ? gpu.name : s.accelerator)})</span>
+                  <span class="metric-pct">${gpu ? `${gpu.pct}%` : "--"}</span>
+                </div>
+                <div class="metric-val" style="color:var(--rose);">
+                  ${gpu ? `${gpu.used_gib.toFixed(1)} / ${gpu.total_gib.toFixed(1)} GiB` : escapeHtml(t("noGpu"))}
+                </div>
+                <div class="metric-extra">${gpu ? `GPU Mem Util: ${gpu.mem_util}%` : escapeHtml(t("cpuOnlyRuntime"))}</div>
+                ${buildSparkline(hist, "gpu_pct", "gpu_gib", colors.rose, "VRAM", `${s.endpoint}:gpu`)}
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${gpu ? gpu.pct : 0}%;background:${pctColor(gpu?.pct || 0, colors.rose)};"></div>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-top">
+                  <span class="metric-name">GPU Compute Util %</span>
+                  <span class="metric-pct">${gpu ? `${gpu.gpu_util}%` : "--"}</span>
+                </div>
+                <div class="metric-val" style="color:var(--cyan);">
+                  ${gpu ? `${gpu.gpu_util.toFixed(1)}%` : "N/A"}
+                </div>
+                <div class="metric-extra">${gpu ? `Mem Util: ${gpu.mem_util}% | Proxy Ping: ${s.ping_ms ?? "--"} ms` : `Proxy Ping: ${s.ping_ms ?? "--"} ms`}</div>
+                ${buildSparkline(hist, "gpu_util", "gpu_util", colors.cyan, "UTIL", `${s.endpoint}:util`)}
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${gpu ? gpu.gpu_util : 0}%;background:${colors.cyan};"></div>
+                </div>
+              </div>
+
+              <div class="metric-box">
+                <div class="metric-top">
+                  <span class="metric-name">Disk (${escapeHtml(disk?.label || "kernel")})</span>
+                  <span class="metric-pct">${disk ? `${disk.pct}%` : "--"}</span>
+                </div>
+                <div class="metric-val" style="color:var(--emerald);">
+                  ${disk ? `${disk.used_gib.toFixed(1)} / ${disk.total_gib.toFixed(1)} GiB` : escapeHtml(t("noData"))}
+                </div>
+                <div class="metric-extra">${s.runtime_status ? `Kernels: ${s.runtime_status.kernels} | Connections: ${s.runtime_status.connections}` : escapeHtml(t("ephemeralDisk"))}</div>
+                ${buildSparkline(hist, "disk_pct", "disk_gib", colors.emerald, "Disk", `${s.endpoint}:disk`)}
+                <div class="progress-bar">
+                  <div class="progress-fill" style="width:${disk ? disk.pct : 0}%;background:${pctColor(disk?.pct || 0, colors.emerald)};"></div>
+                </div>
+              </div>
+            </div>
+            ${pinnedHtml}
+          </article>
+        `;
+      }).join("");
+
+      for (const s of sessions) {
+        const box = document.getElementById(`tailBox_${s.endpoint}`);
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+
+      if (activeHover) {
+        const targetWrap = sessionsContainer.querySelector(`[data-chart-id="${CSS.escape(activeHover.chartId)}"]`);
+        if (targetWrap) applyHoverAtRatio(targetWrap, activeHover.ratio);
+      }
+    }
+
+    window.openColabUrl = (url) => transport.openUrl(url);
+
+    async function postConfig(patch) {
+      const payload = await transport.setConfig(patch);
+      render(payload.snapshot || payload);
+    }
+
+    async function fetchSnapshot(forceRefresh = false) {
+      if (snapInFlight && !forceRefresh) return;
+      snapInFlight = true;
+      try {
+        const payload = await transport.getSnapshot(forceRefresh);
+        if (payload && payload.ui_prefs) applyUiPrefs(payload.ui_prefs);
+        const snap = payload && payload.snapshot ? payload.snapshot : payload;
+        if (snap) render(snap);
+      } catch (_) {
+        statusDot.className = "status-dot error";
+        statusText.textContent = t("statusLocalLost");
+      } finally {
+        snapInFlight = false;
+      }
+    }
+
+    function schedulePoll() {
+      if (pollTimer) clearInterval(pollTimer);
+      const sec = Number(intervalSelect.value || 3);
+      pollTimer = setInterval(() => fetchSnapshot(false), Math.max(1000, sec * 1000));
+    }
+
+    intervalSelect.addEventListener("change", async () => {
+      await postConfig({ interval_sec: Number(intervalSelect.value) });
+      schedulePoll();
+    });
+    pauseBtn.addEventListener("click", () => postConfig({ paused: !(currentState && currentState.paused) }));
+    idleTimeoutSelect.addEventListener("change", () => postConfig({ auto_stop_idle_min: Number(idleTimeoutSelect.value) }));
+    budgetSelect.addEventListener("change", () => postConfig({ budget_cap_cu: Number(budgetSelect.value) }));
+    budgetAutoStopCheck.addEventListener("change", () => postConfig({ budget_auto_stop: budgetAutoStopCheck.checked }));
+
+    timeWindowSelect.addEventListener("change", () => {
+      timeWindowSec = Number(timeWindowSelect.value);
+      lsSet("colab_time_window", String(timeWindowSec));
+      transport.saveUiPrefs({ time_window: timeWindowSec });
+      if (currentState) render(currentState);
+    });
+    smoothModeSelect.addEventListener("change", () => {
+      smoothMode = smoothModeSelect.value;
+      lsSet("colab_smooth_mode", smoothMode);
+      transport.saveUiPrefs({ smooth_mode: smoothMode });
+      if (currentState) render(currentState);
+    });
+    autoZoomYCheck.addEventListener("change", () => {
+      autoZoomY = autoZoomYCheck.checked;
+      lsSet("colab_auto_zoom_y", autoZoomY ? "1" : "0");
+      transport.saveUiPrefs({ auto_zoom_y: autoZoomY });
+      if (currentState) render(currentState);
+    });
+
+    resetBudgetBtn.addEventListener("click", async () => {
+      const payload = await transport.resetBudget();
+      render(payload.snapshot || payload);
+    });
+
+    refreshBtn.addEventListener("click", async () => {
+      refreshBtn.disabled = true;
+      try {
+        await fetchSnapshot(true);
+      } finally {
+        refreshBtn.disabled = false;
+      }
+    });
+
+    // Confirm & Prompt Modal (custom dialog works cleanly in both Web and sandboxed MCP iframe)
+    const confirmModal = document.getElementById("confirmModal");
+    const confirmModalTitle = document.getElementById("confirmModalTitle");
+    const confirmModalText = document.getElementById("confirmModalText");
+    const confirmInputWrap = document.getElementById("confirmInputWrap");
+    const confirmInput = document.getElementById("confirmInput");
+    const doConfirmBtn = document.getElementById("doConfirmBtn");
+
+    function openConfirmDialog({ title, text, btnClass = "danger", btnText = null, onConfirm }) {
+      confirmModalTitle.textContent = title;
+      confirmModalText.textContent = text;
+      confirmInputWrap.style.display = "none";
+      confirmInput.value = "";
+      doConfirmBtn.className = btnClass;
+      doConfirmBtn.textContent = btnText || t("btnConfirm");
+      pendingAction = onConfirm;
+      confirmModal.classList.add("open");
+    }
+
+    function openPromptDialog({ title, text, defaultValue = "", btnText = null, onSubmit }) {
+      confirmModalTitle.textContent = title;
+      confirmModalText.textContent = text;
+      confirmInputWrap.style.display = "flex";
+      confirmInput.value = defaultValue;
+      doConfirmBtn.className = "success";
+      doConfirmBtn.textContent = btnText || t("btnConfirm");
+      pendingAction = () => onSubmit(confirmInput.value);
+      confirmModal.classList.add("open");
+      setTimeout(() => confirmInput.focus(), 20);
+    }
+
+    confirmInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        doConfirmBtn.click();
+      } else if (e.key === "Escape") {
+        pendingAction = null;
+        confirmModal.classList.remove("open");
+      }
+    });
+
+    window.confirmStopSession = (endpoint, gpuName) => {
+      openConfirmDialog({
+        title: t("stopModalTitle"),
+        text: t("stopModalBody", { gpu: gpuName, endpoint }),
+        btnClass: "danger",
+        btnText: t("stopModalBtn"),
+        onConfirm: async () => {
+          const payload = await transport.stopSession(endpoint);
+          render(payload.snapshot || payload);
+        },
+      });
+    };
+
+    window.confirmRestartKernel = (endpoint) => {
+      openConfirmDialog({
+        title: t("restartModalTitle"),
+        text: t("restartModalBody", { endpoint }),
+        btnClass: "warn",
+        btnText: "Restart Kernel",
+        onConfirm: async () => {
+          const payload = await transport.restartKernel(endpoint);
+          render(payload.snapshot || payload);
+        },
+      });
+    };
+
+    document.getElementById("cancelConfirmBtn").addEventListener("click", () => {
+      pendingAction = null;
+      confirmModal.classList.remove("open");
+    });
+
+    doConfirmBtn.addEventListener("click", async () => {
+      if (!pendingAction) return;
+      doConfirmBtn.disabled = true;
+      try {
+        await pendingAction();
+        confirmModal.classList.remove("open");
+      } catch (err) {
+        confirmModalText.textContent = String(err);
+      } finally {
+        doConfirmBtn.disabled = false;
+        pendingAction = null;
+      }
+    });
+
+    // New Session Modal
+    const newSessionModal = document.getElementById("newSessionModal");
+    const newSessionError = document.getElementById("newSessionError");
+    const createNewBtn = document.getElementById("createNewBtn");
+
+    document.getElementById("newSessionBtn").addEventListener("click", () => {
+      newSessionError.style.display = "none";
+      newSessionModal.classList.add("open");
+    });
+    document.getElementById("cancelNewBtn").addEventListener("click", () => {
+      newSessionModal.classList.remove("open");
+    });
+
+    createNewBtn.addEventListener("click", async () => {
+      const [kind, accel] = document.getElementById("newAccelSelect").value.split(":");
+      const session_name = document.getElementById("newNameInput").value.trim() || null;
+      const high_mem = document.getElementById("newHighMemCheck").checked;
+      const payload = {
+        session_name,
+        gpu: kind === "gpu" ? accel : null,
+        tpu: kind === "tpu" ? accel : null,
+        high_mem,
+      };
+      newSessionError.style.display = "none";
+      createNewBtn.disabled = true;
+      createNewBtn.textContent = t("btnLaunching");
+      try {
+        const res = await transport.createSession(payload);
+        render(res.snapshot || res);
+        newSessionModal.classList.remove("open");
+      } catch (err) {
+        newSessionError.textContent = String(err) || t("newSessionFail");
+        newSessionError.style.display = "block";
+      } finally {
+        createNewBtn.disabled = false;
+        createNewBtn.textContent = t("btnLaunchVm");
+      }
+    });
+
+    // File Explorer Modal
+    const filesModal = document.getElementById("filesModal");
+    const filesPathLabel = document.getElementById("filesPathLabel");
+    const fileListEl = document.getElementById("fileList");
+    const filesError = document.getElementById("filesError");
+    const filePreviewBox = document.getElementById("filePreviewBox");
+    const filesUploadInput = document.getElementById("filesUploadInput");
+    const filesDropZone = document.getElementById("filesDropZone");
+    const filesUploadStatus = document.getElementById("filesUploadStatus");
+
+    async function loadDirectory(path) {
+      filesCurrentPath = path.replace(/^\/+|\/+$/g, "");
+      filesPathLabel.textContent = "/" + (filesCurrentPath || "");
+      filesError.style.display = "none";
+      filePreviewBox.classList.remove("open");
+      fileListEl.innerHTML = `<div style="padding:14px;color:var(--muted);">${escapeHtml(t("loadingDir"))}</div>`;
+      try {
+        const data = await transport.listFiles(filesEndpoint, filesCurrentPath);
+        const items = data.items || [];
+        if (!items.length) {
+          fileListEl.innerHTML = `<div style="padding:14px;color:var(--muted);">${escapeHtml(t("emptyDir"))}</div>`;
+          return;
+        }
+        fileListEl.innerHTML = items.map(it => {
+          const isDir = it.type === "directory";
+          const icon = isDir ? "📂" : "📄";
+          const canPreview = !isDir && /\.(txt|log|out|err|py|json|md|csv|yaml|yml|sh)$/i.test(it.name || "");
+          const isProtected = ["content", "content/drive", "content/drive/MyDrive"].includes((it.path || "").replace(/^\/+|\/+$/g, ""));
+          return `
+            <div class="file-row">
+              <div class="file-name ${isDir ? "dir" : ""}" onclick="${isDir ? `openDir('${escapeHtml(it.path)}')` : ""}">
+                <span>${icon}</span>
+                <span>${escapeHtml(it.name)}</span>
+              </div>
+              <div class="file-meta">
+                <span class="file-size">${isDir ? "" : formatBytes(it.size)}</span>
+                ${canPreview ? `<button onclick="pinLog('${escapeHtml(filesEndpoint)}', '${escapeHtml(it.path)}')">${escapeHtml(t("btnPin"))}</button>` : ""}
+                ${canPreview ? `<button onclick="previewFile('${escapeHtml(it.path)}')">${escapeHtml(t("btnView"))}</button>` : ""}
+                ${!isDir ? `<button onclick="downloadRemoteFile('${escapeHtml(it.path)}')">${escapeHtml(t("btnDownload"))}</button>` : ""}
+                ${!isProtected ? `<button class="danger" onclick="deleteRemotePath('${escapeHtml(it.path)}', '${escapeHtml(it.name)}')">🗑</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (err) {
+        filesError.textContent = String(err) || t("dirError");
+        filesError.style.display = "block";
+        fileListEl.innerHTML = "";
+      }
+    }
+
+    function arrayBufferToBase64(buf) {
+      const bytes = new Uint8Array(buf);
+      let binary = "";
+      const chunk = 0x8000;
+      for (let i = 0; i < bytes.length; i += chunk) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+      }
+      return btoa(binary);
+    }
+
+    async function uploadFilesToCurrentDir(fileListObj) {
+      const files = Array.from(fileListObj || []);
+      if (!files.length || !filesEndpoint) return;
+      filesError.style.display = "none";
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        filesUploadStatus.textContent = t("uploadingStatus", { i: i + 1, total: files.length, name: f.name });
+        try {
+          const buf = await f.arrayBuffer();
+          const content_b64 = arrayBufferToBase64(buf);
+          await transport.uploadFile({
+            endpoint: filesEndpoint,
+            dir_path: filesCurrentPath,
+            filename: f.name,
+            content_b64,
+          });
+        } catch (err) {
+          filesError.textContent = String(err) || t("uploadError", { name: f.name });
+          filesError.style.display = "block";
+          break;
+        }
+      }
+      filesUploadStatus.textContent = "";
+      filesUploadInput.value = "";
+      loadDirectory(filesCurrentPath);
+    }
+
+    window.openFilesModal = (endpoint) => {
+      filesEndpoint = endpoint;
+      filesUploadStatus.textContent = "";
+      filesModal.classList.add("open");
+      loadDirectory("content");
+    };
+    window.openDir = (path) => loadDirectory(path);
+    window.downloadRemoteFile = async (path) => {
+      filesError.style.display = "none";
+      try {
+        await transport.downloadFile(filesEndpoint, path);
+      } catch (err) {
+        filesError.textContent = String(err);
+        filesError.style.display = "block";
+      }
+    };
+    window.previewFile = async (path) => {
+      filesError.style.display = "none";
+      filePreviewBox.textContent = t("loadingPreview");
+      filePreviewBox.classList.add("open");
+      try {
+        const data = await transport.previewFile(filesEndpoint, path);
+        filePreviewBox.textContent = data.text;
+      } catch (err) {
+        filePreviewBox.classList.remove("open");
+        filesError.textContent = String(err) || t("previewError");
+        filesError.style.display = "block";
+      }
+    };
+    window.deleteRemotePath = (path, name) => {
+      openConfirmDialog({
+        title: t("btnConfirm"),
+        text: t("confirmDelete", { name, path }),
+        btnClass: "danger",
+        btnText: "🗑 " + t("btnConfirm"),
+        onConfirm: async () => {
+          filesError.style.display = "none";
+          try {
+            await transport.deletePath(filesEndpoint, path);
+            loadDirectory(filesCurrentPath);
+          } catch (err) {
+            filesError.textContent = String(err) || t("deleteError");
+            filesError.style.display = "block";
+          }
+        },
+      });
+    };
+
+    document.getElementById("closeFilesBtn").addEventListener("click", () => filesModal.classList.remove("open"));
+    document.getElementById("filesReloadBtn").addEventListener("click", () => loadDirectory(filesCurrentPath));
+    document.getElementById("filesUpBtn").addEventListener("click", () => {
+      if (!filesCurrentPath) return;
+      const parts = filesCurrentPath.split("/");
+      parts.pop();
+      loadDirectory(parts.join("/"));
+    });
+    document.getElementById("filesUploadBtn").addEventListener("click", () => filesUploadInput.click());
+    filesUploadInput.addEventListener("change", () => uploadFilesToCurrentDir(filesUploadInput.files));
+    document.getElementById("filesMkdirBtn").addEventListener("click", () => {
+      openPromptDialog({
+        title: t("btnMkdir"),
+        text: t("mkdirPrompt", { dir: filesCurrentPath }),
+        onSubmit: async (folder_name) => {
+          const clean = (folder_name || "").trim();
+          if (!clean) return;
+          filesError.style.display = "none";
+          try {
+            await transport.makeDir({ endpoint: filesEndpoint, dir_path: filesCurrentPath, folder_name: clean });
+            loadDirectory(filesCurrentPath);
+          } catch (err) {
+            filesError.textContent = String(err) || t("mkdirError");
+            filesError.style.display = "block";
+          }
+        },
+      });
+    });
+    filesDropZone.addEventListener("dragover", (e) => { e.preventDefault(); filesDropZone.classList.add("dragover"); });
+    filesDropZone.addEventListener("dragleave", () => filesDropZone.classList.remove("dragover"));
+    filesDropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      filesDropZone.classList.remove("dragover");
+      uploadFilesToCurrentDir(e.dataTransfer.files);
+    });
+
+    // Live Tail Log Helpers
+    function savePinnedLogs() {
+      lsSet("colab_pinned_logs", JSON.stringify(pinnedLogs));
+      transport.saveUiPrefs({ pinned_logs: pinnedLogs });
+    }
+
+    async function fetchPinnedTail(endpoint, force = false) {
+      const cfg = pinnedLogs[endpoint];
+      if (!cfg) return;
+      if (!force && tailInFlight[endpoint]) return;
+      const reqPath = cfg.path;
+      tailInFlight[endpoint] = (tailInFlight[endpoint] || 0) + 1;
+      try {
+        const data = await transport.tailFile(endpoint, reqPath, cfg.lines || 120);
+        const latest = pinnedLogs[endpoint];
+        if (!latest || latest.path !== reqPath) return;
+        tailCache[endpoint] = data;
+      } catch (err) {
+        const latest = pinnedLogs[endpoint];
+        if (latest && latest.path === reqPath) {
+          tailCache[endpoint] = { ...(tailCache[endpoint] || {}), error: String(err) || t("pinReadError") };
+        }
+      } finally {
+        tailInFlight[endpoint] = Math.max(0, (tailInFlight[endpoint] || 1) - 1);
+      }
+      if (currentState) render(currentState);
+    }
+
+    window.pinLog = (endpoint, path) => {
+      pinnedLogs[endpoint] = { path, lines: 120, paused: false };
+      savePinnedLogs();
+      filesModal.classList.remove("open");
+      fetchPinnedTail(endpoint, true);
+    };
+    window.unpinLog = (endpoint) => {
+      delete pinnedLogs[endpoint];
+      delete tailCache[endpoint];
+      savePinnedLogs();
+      if (currentState) render(currentState);
+    };
+    window.togglePinPause = (endpoint) => {
+      if (!pinnedLogs[endpoint]) return;
+      pinnedLogs[endpoint].paused = !pinnedLogs[endpoint].paused;
+      savePinnedLogs();
+      if (currentState) render(currentState);
+    };
+    window.setPinLines = (endpoint, linesVal) => {
+      if (!pinnedLogs[endpoint]) return;
+      pinnedLogs[endpoint].lines = Number(linesVal) || 120;
+      savePinnedLogs();
+      fetchPinnedTail(endpoint, true);
+    };
+    window.refreshPinnedLog = (endpoint) => fetchPinnedTail(endpoint, true);
+
+    function startTailPoller() {
+      if (tailTimer) clearInterval(tailTimer);
+      tailTimer = setInterval(() => {
+        if (!currentState || !currentState.sessions) return;
+        for (const s of currentState.sessions) {
+          const p = pinnedLogs[s.endpoint];
+          if (p && !p.paused) fetchPinnedTail(s.endpoint, false);
+        }
+      }, 3000);
+    }
+
+    // Process Monitor Modal
+    const processModal = document.getElementById("processModal");
+    const procMethodBadge = document.getElementById("procMethodBadge");
+    const procError = document.getElementById("procError");
+    const procTableBody = document.getElementById("procTableBody");
+
+    async function loadProcesses() {
+      if (!procEndpoint) return;
+      procError.style.display = "none";
+      procTableBody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);padding:14px;">${escapeHtml(t("procScanningFull"))}</td></tr>`;
+      try {
+        const data = await transport.listProcesses(procEndpoint);
+        procMethodBadge.textContent = data.method === "ssh" ? t("procViaSsh") : t("procViaKernel");
+        const rows = data.processes || [];
+        if (!rows.length) {
+          procTableBody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);padding:14px;">${escapeHtml(t("procEmpty"))}</td></tr>`;
+          return;
+        }
+        procTableBody.innerHTML = rows.map(p => `
+          <tr>
+            <td class="mono">${p.pid}</td>
+            <td class="mono" style="color:${p.vram_mb > 0 ? "var(--rose)" : "var(--muted)"};">${p.vram_mb > 0 ? `${p.vram_mb} MiB` : "-"}</td>
+            <td class="mono">${p.rss_mb >= 1024 ? `${(p.rss_mb / 1024).toFixed(1)} GiB` : `${p.rss_mb} MB`} (${p.mem_pct}%)</td>
+            <td class="mono">${p.cpu_pct}%</td>
+            <td style="font-family:var(--mono);font-size:11.5px;max-width:320px;word-break:break-all;">${escapeHtml(p.cmd)}</td>
+            <td>
+              ${p.protected
+                ? `<span class="badge">${escapeHtml(t("procSystemBadge"))}</span>`
+                : `<div style="display:flex;gap:4px;">
+                     <button class="warn" onclick="killProc(${p.pid}, false)">Kill</button>
+                     <button class="danger" onclick="killProc(${p.pid}, true)">-9</button>
+                   </div>`}
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        procError.textContent = String(err) || t("procError");
+        procError.style.display = "block";
+        procTableBody.innerHTML = "";
+      }
+    }
+
+    window.openProcessModal = (endpoint) => {
+      procEndpoint = endpoint;
+      procMethodBadge.textContent = "--";
+      processModal.classList.add("open");
+      loadProcesses();
+    };
+    window.killProc = (pid, force) => {
+      const sig = force ? "SIGKILL (-9)" : "SIGTERM";
+      openConfirmDialog({
+        title: `Kill PID ${pid}`,
+        text: t("confirmKill", { sig, pid }),
+        btnClass: force ? "danger" : "warn",
+        btnText: force ? "-9 KILL" : "Kill",
+        onConfirm: async () => {
+          procError.style.display = "none";
+          try {
+            await transport.killProcess(procEndpoint, pid, force);
+            setTimeout(loadProcesses, 800);
+            fetchSnapshot(false);
+          } catch (err) {
+            procError.textContent = String(err) || t("killError");
+            procError.style.display = "block";
+          }
+        },
+      });
+    };
+
+    document.getElementById("closeProcBtn").addEventListener("click", () => processModal.classList.remove("open"));
+    document.getElementById("procReloadBtn").addEventListener("click", loadProcesses);
+
+    if (bridge) {
+      bridge.onHostTheme((hostTheme) => {
+        if (!themePinnedByUser && (hostTheme === "light" || hostTheme === "dark")) {
+          currentTheme = hostTheme;
+          document.documentElement.dataset.theme = currentTheme;
+          updateThemeBtn();
+          if (currentState) render(currentState);
+        }
+      });
+      bridge.onStatePush((payload) => {
+        if (!payload) return;
+        if (payload.ui_prefs) applyUiPrefs(payload.ui_prefs);
+        if (payload.snapshot) render(payload.snapshot);
+      });
+      const initial = bridge.getInitialState();
+      if (initial) {
+        if (initial.ui_prefs) applyUiPrefs(initial.ui_prefs);
+        if (initial.snapshot) render(initial.snapshot);
+      }
+      bridge.whenReady().then(() => {
+        fetchSnapshot(false);
+        schedulePoll();
+        startTailPoller();
+      });
+    } else {
+      fetchSnapshot(false);
+      schedulePoll();
+      startTailPoller();
+    }
+  </script>
+</body>
+</html>

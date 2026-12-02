@@ -1,0 +1,21 @@
+{
+  "name": "colab-monitor",
+  "displayName": "Colab Resource Monitor",
+  "version": "1.0.0",
+  "description": "Real-time Google Colab resource telemetry, GPU VRAM/Compute charts, CU burn runway, guardrails, VM file browser, live log tail, and process monitor.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "khai.le (khailhust)",
+    "url": "https://github.com/khailhust"
+  },
+  "homepage": "https://github.com/khailhust/colab-monitor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/khailhust/colab-monitor"
+  },
+  "suggestedPrompts": [
+    "Open the Colab Monitor panel and inspect active GPU and RAM usage",
+    "Check my Colab Compute Units balance, burn rate, and running processes",
+    "Configure Auto-Stop Idle or tail a log file on my Colab VM"
+  ]
+}

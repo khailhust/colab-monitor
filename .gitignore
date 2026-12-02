@@ -1,0 +1,22 @@
+# Runtime telemetry, CU usage history, and local UI preferences (contains user session state)
+data/
+*.json.bak
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# Node / Build artifacts
+node_modules/
+plugin-src/dist/
+*.bundle.js
+ui/
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "monitor": {
+      "command": "${PLUGIN_ROOT}/.venv/Scripts/python.exe",
+      "args": [
+        "${PLUGIN_ROOT}/mcp_server.py",
+        "--data_dir=${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
